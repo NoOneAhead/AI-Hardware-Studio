@@ -1,0 +1,573 @@
+{
+  "schema": "FirmwareValidationReport/1",
+  "board_name": "raspberry-pi-5-8L",
+  "mcu_mpn": "BCM2712-FCBGA256",
+  "contract_sha256": "ca5aa0652747eac67ea71223074802c99840515a869c5b3eafa0a11c950a88b3",
+  "overall_pass": true,
+  "blocked_by_static_audit": false,
+  "toolchains": {
+    "gcc": {
+      "role": "host_c_compiler",
+      "status": "installed",
+      "path": "<toolchain>/bin/gcc.EXE",
+      "version": "gcc.EXE (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.1.0"
+    },
+    "size": {
+      "role": "binary_size_tool",
+      "status": "installed",
+      "path": "<toolchain>/bin/size.EXE",
+      "version": "GNU size (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r3) 2.46.1"
+    },
+    "objdump": {
+      "role": "object_inspector",
+      "status": "installed",
+      "path": "<toolchain>/bin/objdump.EXE",
+      "version": "GNU objdump (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r3) 2.46.1"
+    },
+    "cmake": {
+      "role": "build_generator",
+      "status": "installed",
+      "path": "<toolchain>/bin/cmake.EXE",
+      "version": "cmake version 4.3.3"
+    },
+    "ninja": {
+      "role": "build_executor",
+      "status": "installed",
+      "path": "<toolchain>/bin/ninja.EXE",
+      "version": "1.13.2"
+    },
+    "arm-none-eabi-gcc": {
+      "role": "cross_cc_arm_cortex_m",
+      "status": "installed",
+      "path": "<tools>/arm-none-eabi\\bin\\arm-none-eabi-gcc.EXE",
+      "version": "arm-none-eabi-gcc.EXE (Arm GNU Toolchain 14.2.Rel1 (Build arm-14.52)) 14.2.1 20241119"
+    },
+    "aarch64-none-elf-gcc": {
+      "role": "cross_cc_aarch64",
+      "status": "installed",
+      "path": "<tools>/aarch64-none-elf\\bin\\aarch64-none-elf-gcc.EXE",
+      "version": "aarch64-none-elf-gcc.EXE (Arm GNU Toolchain 14.2.Rel1 (Build arm-14.52)) 14.2.1 20241119"
+    },
+    "qemu-system-arm": {
+      "role": "emulator_arm",
+      "status": "installed",
+      "path": "<tools>/qemu\\qemu-system-arm.EXE",
+      "version": "QEMU emulator version 11.2.0 (v11.2.0-12142-g6a538989ad)"
+    },
+    "qemu-system-aarch64": {
+      "role": "emulator_aarch64",
+      "status": "installed",
+      "path": "<tools>/qemu\\qemu-system-aarch64.EXE",
+      "version": "QEMU emulator version 11.2.0 (v11.2.0-12142-g6a538989ad)"
+    },
+    "dtc": {
+      "role": "device_tree_compiler",
+      "status": "installed",
+      "path": "<toolchain>/bin/dtc.EXE",
+      "version": "Version: DTC 1.6.1"
+    }
+  },
+  "static_audit": {
+    "ok": true,
+    "contract_sha256": "ca5aa0652747eac67ea71223074802c99840515a869c5b3eafa0a11c950a88b3",
+    "scanned_file_count": 14,
+    "scanned_files": [
+      "include/board_contract.h",
+      "include/board_firmware.h",
+      "include/board_hal.h",
+      "include/peripherals.h",
+      "include/power_seq.h",
+      "include/thermal_fan.h",
+      "vhil/vhil_hal.h",
+      "src/main.c",
+      "src/peripherals.c",
+      "src/power_seq.c",
+      "src/thermal_fan.c",
+      "vhil/vhil_hal.c",
+      "vhil/vhil_runner.c",
+      "dts/raspberry-pi-5-8l.dts"
+    ],
+    "violation_count": 0,
+    "violations": []
+  },
+  "build": {
+    "ok": true,
+    "compiler_flags": [
+      "-std=c11",
+      "-ffreestanding",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2"
+    ],
+    "freestanding_objects": [
+      {
+        "source": "src/power_seq.c",
+        "object": "power_seq.o",
+        "compiled": true,
+        "elapsed_ms": 83.24,
+        "stderr": "",
+        "footprint": {
+          "text_bytes": 1328,
+          "rodata_bytes": 304,
+          "data_bytes": 0,
+          "bss_bytes": 0,
+          "flash_bytes": 1632,
+          "ram_bytes": 0
+        },
+        "sections": {
+          ".text": 1328,
+          ".data": 0,
+          ".bss": 0,
+          ".xdata": 52,
+          ".pdata": 84,
+          ".rdata": 304,
+          ".rdata$zzz": 80
+        },
+        "objdump_section_count": 7,
+        "undefined_symbols": [
+          "hal_gpio_config_input",
+          "hal_gpio_config_output",
+          "hal_gpio_read",
+          "hal_gpio_write"
+        ]
+      },
+      {
+        "source": "src/thermal_fan.c",
+        "object": "thermal_fan.o",
+        "compiled": true,
+        "elapsed_ms": 101.94,
+        "stderr": "",
+        "footprint": {
+          "text_bytes": 1712,
+          "rodata_bytes": 240,
+          "data_bytes": 0,
+          "bss_bytes": 0,
+          "flash_bytes": 1952,
+          "ram_bytes": 0
+        },
+        "sections": {
+          ".text": 1712,
+          ".data": 0,
+          ".bss": 0,
+          ".xdata": 40,
+          ".pdata": 84,
+          ".rdata": 240,
+          ".rdata$zzz": 80
+        },
+        "objdump_section_count": 7,
+        "undefined_symbols": [
+          "hal_gpio_config_input",
+          "hal_pwm_init",
+          "hal_pwm_set_duty_permille",
+          "hal_tach_read_pulses",
+          "hal_thermal_read_millicelsius"
+        ]
+      },
+      {
+        "source": "src/peripherals.c",
+        "object": "peripherals.o",
+        "compiled": true,
+        "elapsed_ms": 124.25,
+        "stderr": "",
+        "footprint": {
+          "text_bytes": 2176,
+          "rodata_bytes": 48,
+          "data_bytes": 512,
+          "bss_bytes": 0,
+          "flash_bytes": 2736,
+          "ram_bytes": 512
+        },
+        "sections": {
+          ".text": 2176,
+          ".data": 512,
+          ".bss": 0,
+          ".xdata": 64,
+          ".pdata": 96,
+          ".rdata": 48,
+          ".rdata$zzz": 80
+        },
+        "objdump_section_count": 7,
+        "undefined_symbols": [
+          "hal_gpio_config_input",
+          "hal_gpio_config_output",
+          "hal_gpio_read",
+          "hal_i2c_transfer",
+          "hal_mdio_read",
+          "hal_spi_transfer",
+          "hal_uart_init",
+          "hal_uart_write"
+        ]
+      },
+      {
+        "source": "src/main.c",
+        "object": "main.o",
+        "compiled": true,
+        "elapsed_ms": 76.08,
+        "stderr": "",
+        "footprint": {
+          "text_bytes": 912,
+          "rodata_bytes": 240,
+          "data_bytes": 0,
+          "bss_bytes": 0,
+          "flash_bytes": 1152,
+          "ram_bytes": 0
+        },
+        "sections": {
+          ".text": 912,
+          ".data": 0,
+          ".bss": 0,
+          ".rdata": 240,
+          ".xdata": 44,
+          ".pdata": 48,
+          ".rdata$zzz": 80
+        },
+        "objdump_section_count": 7,
+        "undefined_symbols": [
+          "board_dbg_put_hex32",
+          "board_dbg_put_u32",
+          "board_dbg_puts",
+          "board_uarts_init",
+          "eeprom_probe_and_verify",
+          "eth_phy_probe_and_verify",
+          "hal_board_contract_sha256",
+          "hal_millis",
+          "power_seq_force_fault",
+          "power_seq_init",
+          "power_seq_start",
+          "power_seq_step",
+          "rtc_probe_and_verify",
+          "thermal_fan_init",
+          "thermal_fan_step"
+        ]
+      }
+    ],
+    "freestanding_totals": {
+      "text_bytes": 6128,
+      "rodata_bytes": 832,
+      "data_bytes": 512,
+      "bss_bytes": 0,
+      "flash_bytes": 7472,
+      "ram_bytes": 512
+    },
+    "freestanding_libc_leaks": [],
+    "vhil_build": {
+      "compiled": true,
+      "binary": "<repos>/AI-FW\\build\\raspberry-pi-5-8L\\obj\\vhil_testbench.exe",
+      "elapsed_ms": 360.71,
+      "stderr": ""
+    },
+    "target_cross_build": {
+      "compiler": "aarch64-none-elf-gcc",
+      "compiler_path": "<tools>/aarch64-none-elf\\bin\\aarch64-none-elf-gcc.EXE",
+      "size_tool": "<tools>/aarch64-none-elf\\bin\\aarch64-none-elf-size.EXE",
+      "objdump_tool": "<tools>/aarch64-none-elf\\bin\\aarch64-none-elf-objdump.EXE",
+      "target_arch": "aarch64",
+      "compiler_flags": [
+        "-std=c11",
+        "-ffreestanding",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2"
+      ],
+      "status": "ok",
+      "compiled": true,
+      "objects": [
+        {
+          "source": "src/power_seq.c",
+          "object": "power_seq.o",
+          "compiled": true,
+          "elapsed_ms": 79.91,
+          "stderr": "",
+          "footprint": {
+            "text_bytes": 1128,
+            "rodata_bytes": 415,
+            "data_bytes": 0,
+            "bss_bytes": 0,
+            "flash_bytes": 1543,
+            "ram_bytes": 0
+          },
+          "sections": {
+            ".text": 1128,
+            ".data": 0,
+            ".bss": 0,
+            ".rodata.str1.8": 247,
+            ".rodata.cst8": 40,
+            ".rodata": 128,
+            ".comment": 70
+          },
+          "objdump_section_count": 7,
+          "undefined_symbols": [
+            "hal_gpio_config_input",
+            "hal_gpio_config_output",
+            "hal_gpio_read",
+            "hal_gpio_write"
+          ]
+        },
+        {
+          "source": "src/thermal_fan.c",
+          "object": "thermal_fan.o",
+          "compiled": true,
+          "elapsed_ms": 95.58,
+          "stderr": "",
+          "footprint": {
+            "text_bytes": 1428,
+            "rodata_bytes": 268,
+            "data_bytes": 0,
+            "bss_bytes": 0,
+            "flash_bytes": 1696,
+            "ram_bytes": 0
+          },
+          "sections": {
+            ".text": 1428,
+            ".data": 0,
+            ".bss": 0,
+            ".rodata.str1.8": 164,
+            ".rodata.cst8": 24,
+            ".rodata": 80,
+            ".comment": 70
+          },
+          "objdump_section_count": 7,
+          "undefined_symbols": [
+            "hal_gpio_config_input",
+            "hal_pwm_init",
+            "hal_pwm_set_duty_permille",
+            "hal_tach_read_pulses",
+            "hal_thermal_read_millicelsius"
+          ]
+        },
+        {
+          "source": "src/peripherals.c",
+          "object": "peripherals.o",
+          "compiled": true,
+          "elapsed_ms": 118.59,
+          "stderr": "",
+          "footprint": {
+            "text_bytes": 1916,
+            "rodata_bytes": 19,
+            "data_bytes": 0,
+            "bss_bytes": 0,
+            "flash_bytes": 1935,
+            "ram_bytes": 0
+          },
+          "sections": {
+            ".text": 1916,
+            ".data": 0,
+            ".bss": 0,
+            ".rodata.str1.8": 2,
+            ".rodata": 17,
+            ".comment": 70
+          },
+          "objdump_section_count": 6,
+          "undefined_symbols": [
+            "hal_gpio_config_input",
+            "hal_gpio_config_output",
+            "hal_gpio_read",
+            "hal_i2c_transfer",
+            "hal_mdio_read",
+            "hal_spi_transfer",
+            "hal_uart_init",
+            "hal_uart_write"
+          ]
+        },
+        {
+          "source": "src/main.c",
+          "object": "main.o",
+          "compiled": true,
+          "elapsed_ms": 76.1,
+          "stderr": "",
+          "footprint": {
+            "text_bytes": 968,
+            "rodata_bytes": 287,
+            "data_bytes": 0,
+            "bss_bytes": 0,
+            "flash_bytes": 1255,
+            "ram_bytes": 0
+          },
+          "sections": {
+            ".text": 968,
+            ".data": 0,
+            ".bss": 0,
+            ".rodata.str1.8": 287,
+            ".comment": 70
+          },
+          "objdump_section_count": 5,
+          "undefined_symbols": [
+            "board_dbg_put_hex32",
+            "board_dbg_put_u32",
+            "board_dbg_puts",
+            "board_uarts_init",
+            "eeprom_probe_and_verify",
+            "eth_phy_probe_and_verify",
+            "hal_board_contract_sha256",
+            "hal_millis",
+            "power_seq_force_fault",
+            "power_seq_init",
+            "power_seq_start",
+            "power_seq_step",
+            "rtc_probe_and_verify",
+            "thermal_fan_init",
+            "thermal_fan_step"
+          ]
+        }
+      ],
+      "totals": {
+        "text_bytes": 5440,
+        "rodata_bytes": 989,
+        "data_bytes": 0,
+        "bss_bytes": 0,
+        "flash_bytes": 6429,
+        "ram_bytes": 0
+      },
+      "libc_leaks": []
+    },
+    "dtb_build": {
+      "tool": "dtc",
+      "tool_status": "installed",
+      "status": "ok",
+      "source": "dts/raspberry-pi-5-8l.dts",
+      "dtb_path": "<repos>/AI-FW\\build\\raspberry-pi-5-8L\\obj\\board.dtb",
+      "compiled": true,
+      "dtb_bytes": 7514,
+      "elapsed_ms": 19.47,
+      "warning_count": 0,
+      "warnings": [],
+      "stderr": ""
+    },
+    "dts_binary_compile": {
+      "tool": "dtc",
+      "tool_status": "installed",
+      "status": "ok",
+      "source": "dts/raspberry-pi-5-8l.dts",
+      "dtb_path": "<repos>/AI-FW\\build\\raspberry-pi-5-8L\\obj\\board.dtb",
+      "compiled": true,
+      "dtb_bytes": 7514,
+      "elapsed_ms": 19.47,
+      "warning_count": 0,
+      "warnings": [],
+      "stderr": ""
+    },
+    "qemu_emulation": {
+      "emulator": "qemu-system-aarch64",
+      "status": "installed",
+      "executed": false,
+      "note": "Available on host"
+    }
+  },
+  "vhil": {
+    "ok": true,
+    "returncode": 0,
+    "elapsed_ms": 8.5,
+    "passed_scenarios": 8,
+    "total_scenarios": 8,
+    "scenarios": [
+      {
+        "name": "boot_power_sequence",
+        "passed": true,
+        "state": "RUNNING",
+        "t_3v3_ok_ms": 6,
+        "t_1v8_en_ms": 8,
+        "t_1v1_ok_ms": 12,
+        "t_running_ms": 32,
+        "en_1v8": true,
+        "resets_released": true,
+        "led_act": true
+      },
+      {
+        "name": "peripheral_id_readback",
+        "passed": true,
+        "eeprom_jedec_id": "0xEF4018",
+        "eeprom_crc_ok": true,
+        "rtc_ram_rw_ok": true,
+        "rtc_os_cleared": true,
+        "rtc_timestamp": "2026-12-25T15:35:42",
+        "eth_phy_id1": "0x2000",
+        "eth_phy_id2": "0x5C90",
+        "eth_rmii_ok": true,
+        "eth_link_up": true,
+        "eth_speed_mbps": 100,
+        "dbg_uart_bytes": 197,
+        "dbg_uart_log": "[POST] AI-FW Boot: raspberry-pi-5-8L MCU=BCM2712-FCBGA256\n[POST] EEPROM JEDEC=0x00EF4018 OK\n[POST] RTC PCF85063AT YEAR=2026 OK\n[POST] ETH PHY ID1=0x00002000 SPEED=100M OK\n[POST] FAN PWM=25000Hz OK\n"
+      },
+      {
+        "name": "thermal_fan_step_response",
+        "passed": true,
+        "pwm_freq_hz": 25000,
+        "steps": [
+          {
+            "temp_c": 35,
+            "duty_permille": 0,
+            "rpm": 0
+          },
+          {
+            "temp_c": 48,
+            "duty_permille": 300,
+            "rpm": 1800
+          },
+          {
+            "temp_c": 60,
+            "duty_permille": 550,
+            "rpm": 3300
+          },
+          {
+            "temp_c": 70,
+            "duty_permille": 800,
+            "rpm": 4800
+          },
+          {
+            "temp_c": 80,
+            "duty_permille": 1000,
+            "rpm": 6000
+          },
+          {
+            "temp_c": 40,
+            "duty_permille": 0,
+            "rpm": 0
+          }
+        ]
+      },
+      {
+        "name": "fan_stall_fault_injection",
+        "passed": true,
+        "fan_state": "FAULT_STALL",
+        "fan_fault": "STALL_LATCHED",
+        "kick_retries": 1,
+        "measured_rpm": 0,
+        "thermal_throttle": true
+      },
+      {
+        "name": "brownout_fault_injection",
+        "passed": true,
+        "state": "FAULT_BROWNOUT",
+        "fault": "1V1_BROWNOUT",
+        "en_1v8": false,
+        "resets_released": false
+      },
+      {
+        "name": "power_button_long_press_shutdown",
+        "passed": true,
+        "still_running_after_short": true,
+        "short_press_count": 1,
+        "final_state": "SHUTDOWN_DONE",
+        "en_1v8": false
+      },
+      {
+        "name": "startup_3v3_timeout_fault_injection",
+        "passed": true,
+        "state": "FAULT_TIMEOUT",
+        "fault": "3V3_TIMEOUT",
+        "en_1v8_never_asserted": true
+      },
+      {
+        "name": "passive_armor_no_fan_no_false_stall",
+        "passed": true,
+        "profile": "PASSIVE_ARMOR",
+        "fan_fault": "NONE",
+        "no_stall_at_60c": true,
+        "soft_throttle_at_76c": true,
+        "critical_at_86c": true
+      }
+    ]
+  }
+}

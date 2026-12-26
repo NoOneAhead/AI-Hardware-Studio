@@ -1,35 +1,96 @@
 # AI-Hardware-Studio
 
-**AI-Hardware-Studio** 是连接全栈开源硬件三仓（[`AI-EDA`](https://github.com/NoOneAhead/AI-EDA) · [`AI-MCAD`](https://github.com/NoOneAhead/AI-MCAD) · [`AI-FW`](https://github.com/NoOneAhead/AI-FW)）与可选本机私有知识中间件（`OpenHardwareAtlas`）的一体化 Web 工作台。
+[![Live on GitHub Pages](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0ea5e9?style=flat-square&logo=github)](https://nooneahead.github.io/AI-Hardware-Studio/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](LICENSE)
+[![Ecosystem](https://img.shields.io/badge/Ecosystem-AI--EDA%20%C2%B7%20AI--MCAD%20%C2%B7%20AI--FW-818cf8?style=flat-square)](#connected-repositories)
 
-## 核心能力
+**AI-Hardware-Studio** is an AI-native full-stack hardware engineering web workbench that unifies [**AI-EDA**](https://github.com/NoOneAhead/AI-EDA) (PCB & L4 electrical audit), [**AI-MCAD**](https://github.com/NoOneAhead/AI-MCAD) (3D Print / 3+2 CNC / Sheet Metal OpenCASCADE B-Rep enclosures), and [**AI-FW**](https://github.com/NoOneAhead/AI-FW) (contract-locked firmware, Device Tree, and QEMU ARM SIL) under a single **3-way SHA-256 Single Source of Truth** workspace.
 
-- **用户与隔离工程工作区**：邮箱/用户名注册登录（PBKDF2-SHA256 + HttpOnly JWT 会话），每个硬件项目独享沙盒目录，支持一键导入已验收的 STM32G431 4L 认证标杆、Raspberry Pi 5 8L 旗舰标杆，或从 AI-EDA 声明式模板从零构建。
-- **灵活合规的多模型接入**：
-  - **OpenRouter OAuth PKCE (S256) 一键登录授权**：合规连接单个账号即可调度 Claude / GPT / Gemini / DeepSeek 全系模型。
-  - **BYOK 多厂商加密 API Key**：原生支持 OpenAI 兼容协议、Anthropic Messages、Google Gemini Function Calling，后端 Fernet 加密存储永不回传明文，支持连通性测速与分角色模型路由。
-  - **本机 Ollama 零成本接入**：自动探测 `127.0.0.1:11434` 已安装模型。
-- **三仓真实引擎直连（零模拟）**：
-  - AI 硬件总师通过流式 SSE Tool Calling 实时调用 `AI-EDA`、`AI-MCAD`、`AI-FW` 及可选 `OpenHardwareAtlas`；
-  - 即使暂未配置大模型 API，也可直接使用嵌入式 3D PBR 机电视口、2D ISO 图纸检视、BOM/LCSC 检索、三向 SHA-256 同源校验与一键流水线调度。
+> **Live Public Workbench**: **[https://nooneahead.github.io/AI-Hardware-Studio/](https://nooneahead.github.io/AI-Hardware-Studio/)**
 
-## 快速启动
+---
 
-```powershell
-# 1. 构建前端（首次或更新前端代码后）
-cd E:\Project\AI-Hardware-Studio\frontend
-npm.cmd install
-npm.cmd run build
+## Dual-Mode Architecture (Public Edge + Full-Stack Compute)
 
-# 2. 启动 Studio（同时提供 API 与已构建的 Web UI）
-cd E:\Project\AI-Hardware-Studio
-.\start_studio.ps1
+```mermaid
+flowchart LR
+    UI["AI-Hardware-Studio Web UI\nDark Precision Lab / Swiss Light\nWebGL 3D · 2D ISO SVG · BOM · Agent Chat"]
+    subgraph EDGE["Mode A · GitHub Pages (Zero-Install Public Web)"]
+        DEMO["Bundled Verified Benchmarks\nSTM32G431 4L + Raspberry Pi 5 8L"]
+        LLM_B["Direct Browser LLM\nOpenRouter OAuth PKCE · BYOK · Ollama"]
+    end
+    subgraph SERVER["Mode B · Local / Self-Hosted FastAPI Compute Backend"]
+        API["FastAPI + SQLite + Fernet Vault\nJWT Auth · SSE Streaming Orchestrator"]
+        EDA["AI-EDA v1.0.0\nRust HDI · L4 Audit · STEP/GLB"]
+        MCAD["AI-MCAD v1.0.0\nOpenCASCADE 3-Process DFM/DFA"]
+        FW["AI-FW v1.0.0\nARM/ARM64 GCC · DTC · QEMU SIL"]
+    end
+    UI --> DEMO
+    UI --> LLM_B
+    UI -. "Connect Compute Backend URL" .-> API
+    API --> EDA
+    API --> MCAD
+    API --> FW
 ```
 
-默认访问地址：`http://127.0.0.1:8780`
+- **GitHub Pages Public Edition (`https://nooneahead.github.io/AI-Hardware-Studio/`)**:
+  - Works immediately in any browser with **zero installation** (quick guest enter or local browser account).
+  - Preloaded with both verified dual-benchmark deliverables (**STM32G431 4L Industrial** & **Raspberry Pi 5 8L SBC**): interactive WebGL PBR 3D enclosures (XYZ clipping, explode, 3-process switching), 2D ISO engineering drawings, searchable LCSC BOMs, L4/DFM/DFA/QEMU verification telemetry, and C/DTS/Zephyr contracts.
+  - Supports **real browser-direct OpenRouter OAuth PKCE (`S256`) one-click login**, BYOK API keys (stored locally in your browser only), and local Ollama for live AI Orchestrator analysis.
+- **Full-Stack Compute Mode (Local or Self-Hosted Server)**:
+  - Runs the included FastAPI backend (`backend/`) with PBKDF2-SHA256 auth, Fernet-encrypted API keys, isolated per-project sandboxes, and real subprocess execution of `AI-EDA`, `AI-MCAD`, `AI-FW`, plus optional read-only `OpenHardwareAtlas` when present on host.
+  - Even when opened from GitHub Pages, you can enter your local or cloud backend URL inside **引擎与工具链 → 算力后端连接器** to unlock native real-time PCB/CAD/firmware builds!
 
-## 环境变量（可选）
+---
 
-- `AIEDA_ROOT` / `AIMCAD_ROOT` / `AIFW_ROOT` / `OPENHARDWARE_ATLAS_ROOT`：指定各仓路径（默认自动探测同级目录 `../AI-EDA` 等）
-- `STUDIO_PORT`：服务监听端口（默认 `8780`）
-- `STUDIO_SECRET_KEY`：生产环境主密钥（未设置时自动在 `.studio_data/.master.key` 生成持久化本机密钥）
+## Connected Repositories
+
+| Repository | Role | License |
+| :--- | :--- | :---: |
+| [**NoOneAhead/AI-EDA**](https://github.com/NoOneAhead/AI-EDA) | Declarative schematic/PCB layout & routing, L4 PDN/thermal audit, KiCad/JLCPCB & STEP/GLB export | MIT |
+| [**NoOneAhead/AI-MCAD**](https://github.com/NoOneAhead/AI-MCAD) | OpenCASCADE B-Rep 3D Print / 3+2 CNC / Sheet Metal enclosures, DFM/DFA, 2D drawings & WebGL viewer | MIT |
+| [**NoOneAhead/AI-FW**](https://github.com/NoOneAhead/AI-FW) | SHA-256 hardware contracts, zero-hallucination pin audit, ARM/ARM64 cross-compile, DTB & QEMU SIL | MIT |
+
+---
+
+## Quick Start (Full-Stack Local Compute Mode)
+
+Prerequisites: **Python 3.11+**, **Node.js 20+**, and sibling checkouts of `AI-EDA`, `AI-MCAD`, and `AI-FW` (or configure paths via `AIEDA_ROOT`, `AIMCAD_ROOT`, `AIFW_ROOT`).
+
+```bash
+# 1. Clone AI-Hardware-Studio alongside AI-EDA, AI-MCAD, and AI-FW
+git clone https://github.com/NoOneAhead/AI-Hardware-Studio.git
+cd AI-Hardware-Studio
+
+# 2. Install backend dependencies
+python -m pip install -r backend/requirements.txt
+
+# 3. Build frontend
+cd frontend
+npm install
+npm run build
+cd ..
+
+# 4. Run full-stack Studio (serves Web UI + FastAPI compute backend on http://127.0.0.1:8780)
+PYTHONPATH=backend python -m uvicorn app.main:app --host 127.0.0.1 --port 8780
+```
+
+On Windows PowerShell, you can also run `./start_studio.ps1` after building the frontend.
+
+### Run Backend Tests
+
+```bash
+python -m pytest tests/test_studio_api.py -v
+```
+
+---
+
+## Engineering Honesty & Security
+
+- All automated hardware deliverables retain `status: "review_only"`, `measured: false`, `qualified: false`, and `production: false` until physical EVT/DVT bench validation and qualified human engineering sign-off.
+- Full-stack server mode encrypts user API keys at rest with Fernet (never returned in plaintext) and jails all project file access strictly within each project's isolated workspace.
+- GitHub Pages mode keeps user credentials strictly inside the visitor's own browser storage and never transmits keys to any proxy owned by this project.
+
+## License
+
+Released under the [MIT License](LICENSE).

@@ -1,0 +1,1666 @@
+{
+  "schema": "L4ElectricalAudit/1",
+  "measured": false,
+  "qualified": false,
+  "design_sha256": "eca5167dd7bb239e2a4f296f3796159b3863ca33a6f1893035a5cd6ac714768c",
+  "receipt_verified": true,
+  "operating_conditions": {
+    "ambient_max_c": 60.0,
+    "dc_path_drop_fraction_max": 0.05,
+    "max_temperature_rise_c": 25.0,
+    "tj_max_c": 125.0,
+    "resistor_power_derating_max": 0.5,
+    "rail_voltages_v": {
+      "GND": 0.0,
+      "V5V_USB": 5.0,
+      "V3V3": 3.3
+    },
+    "rail_currents_ma": {
+      "V5V_USB": 180.0,
+      "V3V3": 160.0,
+      "GND": 180.0
+    }
+  },
+  "checks": {
+    "dc_resistance_and_drop": {
+      "status": "PASS",
+      "limit_drop_pct": 5.0,
+      "nets": [
+        {
+          "net": "GND",
+          "rail_v": 0.0,
+          "rail_v_source": "operating_conditions",
+          "current_ma": 180.0,
+          "eval_temp_c": 60.02,
+          "has_plane": true,
+          "plane_layers": [
+            2
+          ],
+          "plane_sheet_r_mohm_per_sq": 1.1084,
+          "has_zone": false,
+          "zone_layers": [],
+          "zone_tap_count": 0,
+          "segment_count": 68,
+          "via_count": 44,
+          "total_length_mm": 153.718,
+          "min_width_um": 100.0,
+          "total_trace_r_ohm": 0.3063,
+          "via_r_each_mohm": 1.478,
+          "r_ohm": 0.00221,
+          "v_drop_mv": 0.398,
+          "drop_pct": 0.0121,
+          "drop_pct_basis_v": 3.3,
+          "limit_drop_pct": 5.0,
+          "status": "PASS"
+        },
+        {
+          "net": "V3V3",
+          "rail_v": 3.3,
+          "rail_v_source": "operating_conditions",
+          "current_ma": 160.0,
+          "eval_temp_c": 60.95,
+          "has_plane": true,
+          "plane_layers": [
+            3
+          ],
+          "plane_sheet_r_mohm_per_sq": 1.1119,
+          "has_zone": false,
+          "zone_layers": [],
+          "zone_tap_count": 0,
+          "segment_count": 28,
+          "via_count": 14,
+          "total_length_mm": 34.698,
+          "min_width_um": 100.0,
+          "total_trace_r_ohm": 0.19842,
+          "via_r_each_mohm": 1.4827,
+          "r_ohm": 0.02055,
+          "v_drop_mv": 3.288,
+          "drop_pct": 0.0996,
+          "drop_pct_basis_v": 3.3,
+          "limit_drop_pct": 5.0,
+          "status": "PASS"
+        },
+        {
+          "net": "V5V_USB",
+          "rail_v": 5.0,
+          "rail_v_source": "operating_conditions",
+          "current_ma": 180.0,
+          "eval_temp_c": 61.24,
+          "has_plane": false,
+          "plane_layers": [],
+          "plane_sheet_r_mohm_per_sq": null,
+          "has_zone": false,
+          "zone_layers": [],
+          "zone_tap_count": 0,
+          "segment_count": 32,
+          "via_count": 0,
+          "total_length_mm": 27.116,
+          "min_width_um": 100.0,
+          "total_trace_r_ohm": 0.15521,
+          "via_r_each_mohm": null,
+          "r_ohm": 0.09899,
+          "v_drop_mv": 17.818,
+          "drop_pct": 0.3564,
+          "drop_pct_basis_v": 5.0,
+          "limit_drop_pct": 5.0,
+          "status": "PASS"
+        }
+      ]
+    },
+    "ipc2152_ampacity": {
+      "status": "PASS",
+      "curve": "IPC-2152 conservative still-air analytical (k_outer=0.048, k_inner=0.024, b=0.44, c=0.725)",
+      "limit_delta_t_c": 25.0,
+      "nets": [
+        {
+          "net": "GND",
+          "current_ma": 180.0,
+          "bottleneck_current_ma": 30.312,
+          "bottleneck_layer": 1,
+          "bottleneck_width_um": 100.0,
+          "bottleneck_copper_um": 35.0,
+          "bottleneck_is_outer": true,
+          "i_max_10c_a": 0.4505,
+          "i_max_25c_a": 0.6742,
+          "via_i_max_25c_a": 1.2611,
+          "delta_t_c": 0.022,
+          "limit_delta_t_c": 25.0,
+          "status": "PASS"
+        },
+        {
+          "net": "V3V3",
+          "current_ma": 160.0,
+          "bottleneck_current_ma": 160.0,
+          "bottleneck_layer": 1,
+          "bottleneck_width_um": 100.0,
+          "bottleneck_copper_um": 35.0,
+          "bottleneck_is_outer": true,
+          "i_max_10c_a": 0.4505,
+          "i_max_25c_a": 0.6742,
+          "via_i_max_25c_a": 1.2611,
+          "delta_t_c": 0.951,
+          "limit_delta_t_c": 25.0,
+          "status": "PASS"
+        },
+        {
+          "net": "V5V_USB",
+          "current_ma": 180.0,
+          "bottleneck_current_ma": 180.0,
+          "bottleneck_layer": 1,
+          "bottleneck_width_um": 100.0,
+          "bottleneck_copper_um": 35.0,
+          "bottleneck_is_outer": true,
+          "i_max_10c_a": 0.4505,
+          "i_max_25c_a": 0.6742,
+          "via_i_max_25c_a": null,
+          "delta_t_c": 1.243,
+          "limit_delta_t_c": 25.0,
+          "status": "PASS"
+        }
+      ]
+    },
+    "thermal_dissipation_and_tj": {
+      "status": "PASS",
+      "ambient_max_c": 60.0,
+      "tj_limit_c": 125.0,
+      "resistor_derating_limit_pct": 50.0,
+      "items": [
+        {
+          "ref": "R_485_TERM",
+          "mpn": "RC0603FR-07120RL",
+          "category": "resistor",
+          "package": "R0603",
+          "resistance_ohm": 120.0,
+          "p_diss_mw": 33.3333,
+          "p_rated_mw": 100.0,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 33.33,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_AIN0",
+          "mpn": "RC0603FR-071KL",
+          "category": "resistor",
+          "package": "R0603",
+          "resistance_ohm": 1000.0,
+          "p_diss_mw": 10.89,
+          "p_rated_mw": 100.0,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 10.89,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_AIN1",
+          "mpn": "RC0603FR-071KL",
+          "category": "resistor",
+          "package": "R0603",
+          "resistance_ohm": 1000.0,
+          "p_diss_mw": 10.89,
+          "p_rated_mw": 100.0,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 10.89,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_AIN2",
+          "mpn": "RC0603FR-071KL",
+          "category": "resistor",
+          "package": "R0603",
+          "resistance_ohm": 1000.0,
+          "p_diss_mw": 10.89,
+          "p_rated_mw": 100.0,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 10.89,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_CAN_TERM",
+          "mpn": "RC0603FR-07120RL",
+          "category": "resistor",
+          "package": "R0603",
+          "resistance_ohm": 120.0,
+          "p_diss_mw": 33.3333,
+          "p_rated_mw": 100.0,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 33.33,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_CC1",
+          "mpn": "RC0603FR-075K1L",
+          "category": "resistor",
+          "package": "R0603",
+          "resistance_ohm": 5100.0,
+          "p_diss_mw": 0.502,
+          "p_rated_mw": 100.0,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 0.5,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_CC2",
+          "mpn": "RC0603FR-075K1L",
+          "category": "resistor",
+          "package": "R0603",
+          "resistance_ohm": 5100.0,
+          "p_diss_mw": 0.0,
+          "p_rated_mw": 100.0,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 0.0,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_LED_ACT",
+          "mpn": "RC0603FR-071KL",
+          "category": "resistor",
+          "package": "R0603",
+          "resistance_ohm": 1000.0,
+          "p_diss_mw": 2.25,
+          "p_rated_mw": 100.0,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 2.25,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_LED_PWR",
+          "mpn": "RC0603FR-071KL",
+          "category": "resistor",
+          "package": "R0603",
+          "resistance_ohm": 1000.0,
+          "p_diss_mw": 2.25,
+          "p_rated_mw": 100.0,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 2.25,
+          "basis": "series_led:D_PWR",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_NRST",
+          "mpn": "RC0603FR-0710KL",
+          "category": "resistor",
+          "package": "R0603",
+          "resistance_ohm": 10000.0,
+          "p_diss_mw": 1.089,
+          "p_rated_mw": 100.0,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 1.09,
+          "basis": "worst_case_pullup_short_to_gnd:V3V3",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_USB_DM",
+          "mpn": "RC0603FR-0722RL",
+          "category": "resistor",
+          "package": "R0603",
+          "resistance_ohm": 22.0,
+          "p_diss_mw": 4.0909,
+          "p_rated_mw": 100.0,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 4.09,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_USB_DP",
+          "mpn": "RC0603FR-0722RL",
+          "category": "resistor",
+          "package": "R0603",
+          "resistance_ohm": 22.0,
+          "p_diss_mw": 4.0909,
+          "p_rated_mw": 100.0,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 4.09,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "U_CAN",
+          "mpn": "SN65HVD230DR",
+          "category": "ic",
+          "package": "SOIC8",
+          "p_diss_w": 0.1155,
+          "theta_ja_c_per_w": 110.0,
+          "tj_c": 72.7,
+          "tj_limit_c": 125.0,
+          "reasons": [],
+          "status": "PASS"
+        },
+        {
+          "ref": "U_FLASH",
+          "mpn": "W25Q128JVSIQ",
+          "category": "ic",
+          "package": "SOIC8",
+          "p_diss_w": 0.066,
+          "theta_ja_c_per_w": 110.0,
+          "tj_c": 67.26,
+          "tj_limit_c": 125.0,
+          "reasons": [],
+          "status": "PASS"
+        },
+        {
+          "ref": "U_LDO",
+          "mpn": "AP2112K-3.3TRG1",
+          "category": "ldo",
+          "package": "SOT23_5",
+          "vin_net": "V5V_USB",
+          "vout_net": "V3V3",
+          "vin_v": 5.0,
+          "vout_v": 3.3,
+          "i_load_ma": 160.0,
+          "p_diss_w": 0.2723,
+          "theta_ja_c_per_w": 180.0,
+          "tj_c": 109.01,
+          "tj_limit_c": 125.0,
+          "reasons": [],
+          "status": "PASS"
+        },
+        {
+          "ref": "U_MCU",
+          "mpn": "STM32G431CBU6",
+          "category": "ic",
+          "package": "UFQFPN48",
+          "p_diss_w": 0.1485,
+          "theta_ja_c_per_w": 38.0,
+          "tj_c": 65.64,
+          "tj_limit_c": 125.0,
+          "reasons": [],
+          "status": "PASS"
+        },
+        {
+          "ref": "U_RS485",
+          "mpn": "THVD1450DR",
+          "category": "ic",
+          "package": "D0008A",
+          "p_diss_w": 0.1155,
+          "theta_ja_c_per_w": 110.0,
+          "tj_c": 72.7,
+          "tj_limit_c": 125.0,
+          "reasons": [],
+          "status": "PASS"
+        }
+      ]
+    },
+    "component_derating": {
+      "status": "PASS_PARTIAL_UNKNOWN",
+      "cap_min_voltage_ratio": 1.5,
+      "unknown_mpns": [],
+      "mlcc_dc_bias_advisories": [],
+      "parts": [
+        {
+          "ref": "C_AIN0",
+          "mpn": "C0603C104K5RACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "100nF",
+          "dielectric": "X7R",
+          "rated_v": 50.0,
+          "applied_v": 3.3,
+          "voltage_ratio": 15.15,
+          "utilization_pct": 6.6,
+          "dc_bias_advisory": false,
+          "basis": "operating_conditions",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_AIN1",
+          "mpn": "C0603C104K5RACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "100nF",
+          "dielectric": "X7R",
+          "rated_v": 50.0,
+          "applied_v": 3.3,
+          "voltage_ratio": 15.15,
+          "utilization_pct": 6.6,
+          "dc_bias_advisory": false,
+          "basis": "operating_conditions",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_AIN2",
+          "mpn": "C0603C104K5RACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "100nF",
+          "dielectric": "X7R",
+          "rated_v": 50.0,
+          "applied_v": 3.3,
+          "voltage_ratio": 15.15,
+          "utilization_pct": 6.6,
+          "dc_bias_advisory": false,
+          "basis": "operating_conditions",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_CAN",
+          "mpn": "C0603C104K5RACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "100nF",
+          "dielectric": "X7R",
+          "rated_v": 50.0,
+          "applied_v": 3.3,
+          "voltage_ratio": 15.15,
+          "utilization_pct": 6.6,
+          "dc_bias_advisory": false,
+          "basis": "nets:V3V3-GND",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_FLASH",
+          "mpn": "C0603C104K5RACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "100nF",
+          "dielectric": "X7R",
+          "rated_v": 50.0,
+          "applied_v": 3.3,
+          "voltage_ratio": 15.15,
+          "utilization_pct": 6.6,
+          "dc_bias_advisory": false,
+          "basis": "nets:V3V3-GND",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_HSE1",
+          "mpn": "C0603C220J5GACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "22pF",
+          "dielectric": "C0G",
+          "rated_v": 50.0,
+          "applied_v": 1.8,
+          "voltage_ratio": 27.78,
+          "utilization_pct": 3.6,
+          "dc_bias_advisory": false,
+          "basis": "operating_conditions",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_HSE2",
+          "mpn": "C0603C220J5GACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "22pF",
+          "dielectric": "C0G",
+          "rated_v": 50.0,
+          "applied_v": 1.8,
+          "voltage_ratio": 27.78,
+          "utilization_pct": 3.6,
+          "dc_bias_advisory": false,
+          "basis": "operating_conditions",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_LDO_BULK",
+          "mpn": "C0805C106K4PACTU",
+          "package": "C0805",
+          "category": "capacitor",
+          "capacitance": "10uF",
+          "dielectric": "X5R",
+          "rated_v": 16.0,
+          "applied_v": 5.0,
+          "voltage_ratio": 3.2,
+          "utilization_pct": 31.25,
+          "dc_bias_advisory": false,
+          "basis": "nets:V5V_USB-GND",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_LDO_IN",
+          "mpn": "C0603C104K5RACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "100nF",
+          "dielectric": "X7R",
+          "rated_v": 50.0,
+          "applied_v": 5.0,
+          "voltage_ratio": 10.0,
+          "utilization_pct": 10.0,
+          "dc_bias_advisory": false,
+          "basis": "nets:V5V_USB-GND",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_LDO_OUT",
+          "mpn": "C0805C106K4PACTU",
+          "package": "C0805",
+          "category": "capacitor",
+          "capacitance": "10uF",
+          "dielectric": "X5R",
+          "rated_v": 16.0,
+          "applied_v": 3.3,
+          "voltage_ratio": 4.85,
+          "utilization_pct": 20.62,
+          "dc_bias_advisory": false,
+          "basis": "nets:V3V3-GND",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_MCU_1",
+          "mpn": "C0603C104K5RACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "100nF",
+          "dielectric": "X7R",
+          "rated_v": 50.0,
+          "applied_v": 3.3,
+          "voltage_ratio": 15.15,
+          "utilization_pct": 6.6,
+          "dc_bias_advisory": false,
+          "basis": "nets:V3V3-GND",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_MCU_2",
+          "mpn": "C0603C104K5RACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "100nF",
+          "dielectric": "X7R",
+          "rated_v": 50.0,
+          "applied_v": 3.3,
+          "voltage_ratio": 15.15,
+          "utilization_pct": 6.6,
+          "dc_bias_advisory": false,
+          "basis": "nets:V3V3-GND",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_MCU_3",
+          "mpn": "C0603C104K5RACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "100nF",
+          "dielectric": "X7R",
+          "rated_v": 50.0,
+          "applied_v": 3.3,
+          "voltage_ratio": 15.15,
+          "utilization_pct": 6.6,
+          "dc_bias_advisory": false,
+          "basis": "nets:V3V3-GND",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_MCU_A",
+          "mpn": "C0603C104K5RACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "100nF",
+          "dielectric": "X7R",
+          "rated_v": 50.0,
+          "applied_v": 3.3,
+          "voltage_ratio": 15.15,
+          "utilization_pct": 6.6,
+          "dc_bias_advisory": false,
+          "basis": "nets:V3V3-GND",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_MCU_VBAT",
+          "mpn": "C0603C104K5RACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "100nF",
+          "dielectric": "X7R",
+          "rated_v": 50.0,
+          "applied_v": 3.3,
+          "voltage_ratio": 15.15,
+          "utilization_pct": 6.6,
+          "dc_bias_advisory": false,
+          "basis": "nets:V3V3-GND",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_MCU_VREF",
+          "mpn": "C0603C104K5RACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "100nF",
+          "dielectric": "X7R",
+          "rated_v": 50.0,
+          "applied_v": 3.3,
+          "voltage_ratio": 15.15,
+          "utilization_pct": 6.6,
+          "dc_bias_advisory": false,
+          "basis": "nets:V3V3-GND",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_NRST",
+          "mpn": "C0603C104K5RACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "100nF",
+          "dielectric": "X7R",
+          "rated_v": 50.0,
+          "applied_v": 3.3,
+          "voltage_ratio": 15.15,
+          "utilization_pct": 6.6,
+          "dc_bias_advisory": false,
+          "basis": "pullup_via:R_NRST->V3V3",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "C_RS485",
+          "mpn": "C0603C104K5RACTU",
+          "package": "C0603",
+          "category": "capacitor",
+          "capacitance": "100nF",
+          "dielectric": "X7R",
+          "rated_v": 50.0,
+          "applied_v": 3.3,
+          "voltage_ratio": 15.15,
+          "utilization_pct": 6.6,
+          "dc_bias_advisory": false,
+          "basis": "nets:V3V3-GND",
+          "reason": "ok",
+          "status": "PASS"
+        },
+        {
+          "ref": "D_485_ESD",
+          "mpn": "ESD2CAN24DBZRQ1",
+          "package": "SOT23_3",
+          "category": "esd",
+          "supply_pins": [],
+          "recommended_range_v": null,
+          "abs_max_v": 24.0,
+          "reason": "within_vrwm",
+          "status": "PASS"
+        },
+        {
+          "ref": "D_ACT",
+          "mpn": "LTST-C191KGKT",
+          "package": "LED0603",
+          "category": "led",
+          "est_if_ma": null,
+          "if_max_ma": 20.0,
+          "reason": "unknown_drive_current",
+          "status": "UNKNOWN"
+        },
+        {
+          "ref": "D_CAN_ESD",
+          "mpn": "ESD2CAN24DBZRQ1",
+          "package": "SOT23_3",
+          "category": "esd",
+          "supply_pins": [],
+          "recommended_range_v": null,
+          "abs_max_v": 24.0,
+          "reason": "within_vrwm",
+          "status": "PASS"
+        },
+        {
+          "ref": "D_PWR",
+          "mpn": "LTST-C191KGKT",
+          "package": "LED0603",
+          "category": "led",
+          "est_if_ma": 1.5,
+          "if_max_ma": 20.0,
+          "reason": "within_if_max",
+          "status": "PASS"
+        },
+        {
+          "ref": "J_BUS",
+          "mpn": "1984633",
+          "package": "PHOENIX_PT_4P",
+          "category": "connector",
+          "v_rated_v": 200.0,
+          "i_rated_a": 17.5,
+          "observed_max_v": null,
+          "observed_max_i_a": null,
+          "reason": "no_port_voltage_or_current_supplied",
+          "status": "UNKNOWN"
+        },
+        {
+          "ref": "J_DAQ",
+          "mpn": "S4B-XH-A",
+          "package": "JST_XH_4P_RA",
+          "category": "connector",
+          "v_rated_v": 250.0,
+          "i_rated_a": 3.0,
+          "observed_max_v": 0.0,
+          "observed_max_i_a": 0.18,
+          "reason": "within_connector_ratings",
+          "status": "PASS"
+        },
+        {
+          "ref": "J_SWD",
+          "mpn": "TSW-104-07-G-S",
+          "package": "TSW1X4",
+          "category": "connector",
+          "v_rated_v": 250.0,
+          "i_rated_a": 3.0,
+          "observed_max_v": 3.3,
+          "observed_max_i_a": 0.18,
+          "reason": "within_connector_ratings",
+          "status": "PASS"
+        },
+        {
+          "ref": "J_USBC",
+          "mpn": "USB4110-GF-A",
+          "package": "USBC_16P_SMD",
+          "category": "connector",
+          "v_rated_v": 20.0,
+          "i_rated_a": 3.0,
+          "observed_max_v": 5.0,
+          "observed_max_i_a": 0.18,
+          "reason": "within_connector_ratings",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_485_TERM",
+          "mpn": "RC0603FR-07120RL",
+          "package": "R0603",
+          "category": "resistor",
+          "resistance_ohm": 120.0,
+          "rated_w": 0.1,
+          "p_diss_mw": 33.3333,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 33.33,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_AIN0",
+          "mpn": "RC0603FR-071KL",
+          "package": "R0603",
+          "category": "resistor",
+          "resistance_ohm": 1000.0,
+          "rated_w": 0.1,
+          "p_diss_mw": 10.89,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 10.89,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_AIN1",
+          "mpn": "RC0603FR-071KL",
+          "package": "R0603",
+          "category": "resistor",
+          "resistance_ohm": 1000.0,
+          "rated_w": 0.1,
+          "p_diss_mw": 10.89,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 10.89,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_AIN2",
+          "mpn": "RC0603FR-071KL",
+          "package": "R0603",
+          "category": "resistor",
+          "resistance_ohm": 1000.0,
+          "rated_w": 0.1,
+          "p_diss_mw": 10.89,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 10.89,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_CAN_TERM",
+          "mpn": "RC0603FR-07120RL",
+          "package": "R0603",
+          "category": "resistor",
+          "resistance_ohm": 120.0,
+          "rated_w": 0.1,
+          "p_diss_mw": 33.3333,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 33.33,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_CC1",
+          "mpn": "RC0603FR-075K1L",
+          "package": "R0603",
+          "category": "resistor",
+          "resistance_ohm": 5100.0,
+          "rated_w": 0.1,
+          "p_diss_mw": 0.502,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 0.5,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_CC2",
+          "mpn": "RC0603FR-075K1L",
+          "package": "R0603",
+          "category": "resistor",
+          "resistance_ohm": 5100.0,
+          "rated_w": 0.1,
+          "p_diss_mw": 0.0,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 0.0,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_LED_ACT",
+          "mpn": "RC0603FR-071KL",
+          "package": "R0603",
+          "category": "resistor",
+          "resistance_ohm": 1000.0,
+          "rated_w": 0.1,
+          "p_diss_mw": 2.25,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 2.25,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_LED_PWR",
+          "mpn": "RC0603FR-071KL",
+          "package": "R0603",
+          "category": "resistor",
+          "resistance_ohm": 1000.0,
+          "rated_w": 0.1,
+          "p_diss_mw": 2.25,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 2.25,
+          "basis": "series_led:D_PWR",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_NRST",
+          "mpn": "RC0603FR-0710KL",
+          "package": "R0603",
+          "category": "resistor",
+          "resistance_ohm": 10000.0,
+          "rated_w": 0.1,
+          "p_diss_mw": 1.089,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 1.09,
+          "basis": "worst_case_pullup_short_to_gnd:V3V3",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_USB_DM",
+          "mpn": "RC0603FR-0722RL",
+          "package": "R0603",
+          "category": "resistor",
+          "resistance_ohm": 22.0,
+          "rated_w": 0.1,
+          "p_diss_mw": 4.0909,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 4.09,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "R_USB_DP",
+          "mpn": "RC0603FR-0722RL",
+          "package": "R0603",
+          "category": "resistor",
+          "resistance_ohm": 22.0,
+          "rated_w": 0.1,
+          "p_diss_mw": 4.0909,
+          "p_limit_mw": 50.0,
+          "utilization_pct": 4.09,
+          "basis": "operating_conditions_voltage",
+          "status": "PASS"
+        },
+        {
+          "ref": "U_CAN",
+          "mpn": "SN65HVD230DR",
+          "package": "SOIC8",
+          "category": "ic",
+          "supply_pins": [
+            {
+              "pin": "VCC",
+              "net": "V3V3",
+              "v": 3.3
+            }
+          ],
+          "recommended_range_v": [
+            3.0,
+            3.6
+          ],
+          "abs_max_v": 6.0,
+          "reason": "within_recommended_operating_range",
+          "status": "PASS"
+        },
+        {
+          "ref": "U_FLASH",
+          "mpn": "W25Q128JVSIQ",
+          "package": "SOIC8",
+          "category": "ic",
+          "supply_pins": [
+            {
+              "pin": "VCC",
+              "net": "V3V3",
+              "v": 3.3
+            }
+          ],
+          "recommended_range_v": [
+            2.7,
+            3.6
+          ],
+          "abs_max_v": 4.0,
+          "reason": "within_recommended_operating_range",
+          "status": "PASS"
+        },
+        {
+          "ref": "U_LDO",
+          "mpn": "AP2112K-3.3TRG1",
+          "package": "SOT23_5",
+          "category": "ldo",
+          "supply_pins": [
+            {
+              "pin": "VIN",
+              "net": "V5V_USB",
+              "v": 5.0
+            }
+          ],
+          "recommended_range_v": [
+            2.5,
+            6.0
+          ],
+          "abs_max_v": 6.5,
+          "reason": "within_recommended_operating_range",
+          "status": "PASS"
+        },
+        {
+          "ref": "U_MCU",
+          "mpn": "STM32G431CBU6",
+          "package": "UFQFPN48",
+          "category": "ic",
+          "supply_pins": [
+            {
+              "pin": "VBAT",
+              "net": "V3V3",
+              "v": 3.3
+            },
+            {
+              "pin": "VREF_P",
+              "net": "V3V3",
+              "v": 3.3
+            },
+            {
+              "pin": "VDDA",
+              "net": "V3V3",
+              "v": 3.3
+            },
+            {
+              "pin": "VDD1",
+              "net": "V3V3",
+              "v": 3.3
+            },
+            {
+              "pin": "VDD2",
+              "net": "V3V3",
+              "v": 3.3
+            },
+            {
+              "pin": "VDD3",
+              "net": "V3V3",
+              "v": 3.3
+            }
+          ],
+          "recommended_range_v": [
+            1.71,
+            3.6
+          ],
+          "abs_max_v": 4.0,
+          "reason": "within_recommended_operating_range",
+          "status": "PASS"
+        },
+        {
+          "ref": "U_RS485",
+          "mpn": "THVD1450DR",
+          "package": "D0008A",
+          "category": "ic",
+          "supply_pins": [
+            {
+              "pin": "VCC",
+              "net": "V3V3",
+              "v": 3.3
+            }
+          ],
+          "recommended_range_v": [
+            3.0,
+            5.5
+          ],
+          "abs_max_v": 7.0,
+          "reason": "within_recommended_operating_range",
+          "status": "PASS"
+        },
+        {
+          "ref": "U_USB_ESD",
+          "mpn": "USBLC6-2SC6",
+          "package": "SOT23_6",
+          "category": "esd",
+          "supply_pins": [
+            {
+              "pin": "VBUS",
+              "net": "V5V_USB",
+              "v": 5.0
+            }
+          ],
+          "recommended_range_v": [
+            0.0,
+            5.25
+          ],
+          "abs_max_v": 6.0,
+          "reason": "within_recommended_operating_range",
+          "status": "PASS"
+        },
+        {
+          "ref": "Y_HSE",
+          "mpn": "ABM8G-25.000MHZ-4Y-T3",
+          "package": "XTAL3225",
+          "category": "crystal",
+          "reason": "passive_timing_check_requires_bench_oscillation_margin",
+          "status": "UNKNOWN"
+        }
+      ]
+    },
+    "return_path_continuity": {
+      "status": "ADVISORY",
+      "planes": {
+        "L2": "GND",
+        "L3": "V3V3"
+      },
+      "nets": [
+        {
+          "net": "CAN_H",
+          "is_diff_pair": true,
+          "total_length_mm": 25.033,
+          "layers_used": [
+            1
+          ],
+          "adjacent_ref_planes": {
+            "L1": [
+              "L2:GND"
+            ]
+          },
+          "adjacent_solid_plane_pct": 100.0,
+          "void_crossings": 0,
+          "layer_transitions": 0,
+          "ref_plane_stitch_advisories": 0,
+          "status": "PASS"
+        },
+        {
+          "net": "CAN_L",
+          "is_diff_pair": true,
+          "total_length_mm": 25.066,
+          "layers_used": [
+            1
+          ],
+          "adjacent_ref_planes": {
+            "L1": [
+              "L2:GND"
+            ]
+          },
+          "adjacent_solid_plane_pct": 100.0,
+          "void_crossings": 0,
+          "layer_transitions": 0,
+          "ref_plane_stitch_advisories": 0,
+          "status": "PASS"
+        },
+        {
+          "net": "FLASH_SCK",
+          "is_diff_pair": false,
+          "total_length_mm": 10.0,
+          "layers_used": [
+            1
+          ],
+          "adjacent_ref_planes": {
+            "L1": [
+              "L2:GND"
+            ]
+          },
+          "adjacent_solid_plane_pct": 100.0,
+          "void_crossings": 0,
+          "layer_transitions": 0,
+          "ref_plane_stitch_advisories": 0,
+          "status": "PASS"
+        },
+        {
+          "net": "HSE_IN",
+          "is_diff_pair": false,
+          "total_length_mm": 13.248,
+          "layers_used": [
+            1
+          ],
+          "adjacent_ref_planes": {
+            "L1": [
+              "L2:GND"
+            ]
+          },
+          "adjacent_solid_plane_pct": 100.0,
+          "void_crossings": 0,
+          "layer_transitions": 0,
+          "ref_plane_stitch_advisories": 0,
+          "status": "PASS"
+        },
+        {
+          "net": "HSE_OUT",
+          "is_diff_pair": false,
+          "total_length_mm": 14.654,
+          "layers_used": [
+            1,
+            4
+          ],
+          "adjacent_ref_planes": {
+            "L1": [
+              "L2:GND"
+            ],
+            "L4": [
+              "L3:V3V3"
+            ]
+          },
+          "adjacent_solid_plane_pct": 100.0,
+          "void_crossings": 0,
+          "layer_transitions": 2,
+          "ref_plane_stitch_advisories": 0,
+          "status": "PASS"
+        },
+        {
+          "net": "RS485_A",
+          "is_diff_pair": true,
+          "total_length_mm": 31.397,
+          "layers_used": [
+            1
+          ],
+          "adjacent_ref_planes": {
+            "L1": [
+              "L2:GND"
+            ]
+          },
+          "adjacent_solid_plane_pct": 100.0,
+          "void_crossings": 0,
+          "layer_transitions": 0,
+          "ref_plane_stitch_advisories": 0,
+          "status": "PASS"
+        },
+        {
+          "net": "RS485_B",
+          "is_diff_pair": true,
+          "total_length_mm": 28.259,
+          "layers_used": [
+            1,
+            4
+          ],
+          "adjacent_ref_planes": {
+            "L1": [
+              "L2:GND"
+            ],
+            "L4": [
+              "L3:V3V3"
+            ]
+          },
+          "adjacent_solid_plane_pct": 100.0,
+          "void_crossings": 0,
+          "layer_transitions": 2,
+          "ref_plane_stitch_advisories": 0,
+          "status": "PASS"
+        },
+        {
+          "net": "SWCLK",
+          "is_diff_pair": false,
+          "total_length_mm": 20.901,
+          "layers_used": [
+            1
+          ],
+          "adjacent_ref_planes": {
+            "L1": [
+              "L2:GND"
+            ]
+          },
+          "adjacent_solid_plane_pct": 100.0,
+          "void_crossings": 0,
+          "layer_transitions": 0,
+          "ref_plane_stitch_advisories": 0,
+          "status": "PASS"
+        },
+        {
+          "net": "USB_CONN_DM",
+          "is_diff_pair": false,
+          "total_length_mm": 13.796,
+          "layers_used": [
+            1
+          ],
+          "adjacent_ref_planes": {
+            "L1": [
+              "L2:GND"
+            ]
+          },
+          "adjacent_solid_plane_pct": 100.0,
+          "void_crossings": 0,
+          "layer_transitions": 0,
+          "ref_plane_stitch_advisories": 0,
+          "status": "PASS"
+        },
+        {
+          "net": "USB_CONN_DP",
+          "is_diff_pair": false,
+          "total_length_mm": 15.863,
+          "layers_used": [
+            1,
+            4
+          ],
+          "adjacent_ref_planes": {
+            "L1": [
+              "L2:GND"
+            ],
+            "L4": [
+              "L3:V3V3"
+            ]
+          },
+          "adjacent_solid_plane_pct": 100.0,
+          "void_crossings": 0,
+          "layer_transitions": 4,
+          "ref_plane_stitch_advisories": 3,
+          "status": "ADVISORY"
+        },
+        {
+          "net": "USB_ESD_DM",
+          "is_diff_pair": false,
+          "total_length_mm": 10.599,
+          "layers_used": [
+            1,
+            4
+          ],
+          "adjacent_ref_planes": {
+            "L1": [
+              "L2:GND"
+            ],
+            "L4": [
+              "L3:V3V3"
+            ]
+          },
+          "adjacent_solid_plane_pct": 100.0,
+          "void_crossings": 0,
+          "layer_transitions": 2,
+          "ref_plane_stitch_advisories": 0,
+          "status": "PASS"
+        },
+        {
+          "net": "USB_ESD_DP",
+          "is_diff_pair": false,
+          "total_length_mm": 6.82,
+          "layers_used": [
+            1,
+            4
+          ],
+          "adjacent_ref_planes": {
+            "L1": [
+              "L2:GND"
+            ],
+            "L4": [
+              "L3:V3V3"
+            ]
+          },
+          "adjacent_solid_plane_pct": 100.0,
+          "void_crossings": 0,
+          "layer_transitions": 2,
+          "ref_plane_stitch_advisories": 0,
+          "status": "PASS"
+        },
+        {
+          "net": "USB_MCU_DM",
+          "is_diff_pair": true,
+          "total_length_mm": 16.8,
+          "layers_used": [
+            1
+          ],
+          "adjacent_ref_planes": {
+            "L1": [
+              "L2:GND"
+            ]
+          },
+          "adjacent_solid_plane_pct": 100.0,
+          "void_crossings": 0,
+          "layer_transitions": 0,
+          "ref_plane_stitch_advisories": 0,
+          "status": "PASS"
+        },
+        {
+          "net": "USB_MCU_DP",
+          "is_diff_pair": true,
+          "total_length_mm": 17.248,
+          "layers_used": [
+            1
+          ],
+          "adjacent_ref_planes": {
+            "L1": [
+              "L2:GND"
+            ]
+          },
+          "adjacent_solid_plane_pct": 100.0,
+          "void_crossings": 0,
+          "layer_transitions": 0,
+          "ref_plane_stitch_advisories": 0,
+          "status": "PASS"
+        }
+      ]
+    },
+    "pdn_decoupling_and_stitching": {
+      "status": "PASS",
+      "measured": false,
+      "fullwave_simulated": false,
+      "model": "Lumped geometric loop-inductance estimate (~0.8 nH/mm copper + ~0.6 nH/via) and 3.0 mm diff-pair GND stitching-via radius screen; NOT a 3D full-wave S-parameter or PDN impedance simulation.",
+      "pdn_decoupling": {
+        "status": "PASS",
+        "pass_max_mm": 6.0,
+        "advisory_max_mm": 12.0,
+        "checked_pins": 11,
+        "pass_count": 11,
+        "advisory_count": 0,
+        "alert_count": 0,
+        "max_power_path_mm": 3.801,
+        "max_l_loop_nh": 5.681,
+        "alerts": [],
+        "items": [
+          {
+            "ic_ref": "U_MCU",
+            "ic_pin": "24",
+            "ic_pin_name": "VDD1",
+            "net": "V3V3",
+            "cap_ref": "C_MCU_1",
+            "match_source": "bypass_contract",
+            "pad_distance_mm": 1.772,
+            "power_path_mm": 1.772,
+            "power_vias": 0,
+            "gnd_return_trace_mm": 1.7,
+            "gnd_return_vias": 2,
+            "gnd_plane_return": true,
+            "loop_path_mm": 3.472,
+            "loop_vias": 2,
+            "l_loop_nh": 3.978,
+            "path_basis": "routed_copper",
+            "status": "PASS",
+            "reason": "within_6mm_pdn_target"
+          },
+          {
+            "ic_ref": "U_MCU",
+            "ic_pin": "36",
+            "ic_pin_name": "VDD2",
+            "net": "V3V3",
+            "cap_ref": "C_MCU_2",
+            "match_source": "bypass_contract",
+            "pad_distance_mm": 1.772,
+            "power_path_mm": 1.772,
+            "power_vias": 0,
+            "gnd_return_trace_mm": 1.7,
+            "gnd_return_vias": 2,
+            "gnd_plane_return": true,
+            "loop_path_mm": 3.472,
+            "loop_vias": 2,
+            "l_loop_nh": 3.978,
+            "path_basis": "routed_copper",
+            "status": "PASS",
+            "reason": "within_6mm_pdn_target"
+          },
+          {
+            "ic_ref": "U_MCU",
+            "ic_pin": "48",
+            "ic_pin_name": "VDD3",
+            "net": "V3V3",
+            "cap_ref": "C_MCU_3",
+            "match_source": "bypass_contract",
+            "pad_distance_mm": 1.772,
+            "power_path_mm": 1.772,
+            "power_vias": 0,
+            "gnd_return_trace_mm": 1.7,
+            "gnd_return_vias": 2,
+            "gnd_plane_return": true,
+            "loop_path_mm": 3.472,
+            "loop_vias": 2,
+            "l_loop_nh": 3.978,
+            "path_basis": "routed_copper",
+            "status": "PASS",
+            "reason": "within_6mm_pdn_target"
+          },
+          {
+            "ic_ref": "U_MCU",
+            "ic_pin": "21",
+            "ic_pin_name": "VDDA",
+            "net": "V3V3",
+            "cap_ref": "C_MCU_A",
+            "match_source": "bypass_contract",
+            "pad_distance_mm": 1.772,
+            "power_path_mm": 1.772,
+            "power_vias": 0,
+            "gnd_return_trace_mm": 1.8,
+            "gnd_return_vias": 2,
+            "gnd_plane_return": true,
+            "loop_path_mm": 3.572,
+            "loop_vias": 2,
+            "l_loop_nh": 4.058,
+            "path_basis": "routed_copper",
+            "status": "PASS",
+            "reason": "within_6mm_pdn_target"
+          },
+          {
+            "ic_ref": "U_MCU",
+            "ic_pin": "1",
+            "ic_pin_name": "VBAT",
+            "net": "V3V3",
+            "cap_ref": "C_MCU_VBAT",
+            "match_source": "bypass_contract",
+            "pad_distance_mm": 1.772,
+            "power_path_mm": 1.772,
+            "power_vias": 0,
+            "gnd_return_trace_mm": 1.7,
+            "gnd_return_vias": 2,
+            "gnd_plane_return": true,
+            "loop_path_mm": 3.472,
+            "loop_vias": 2,
+            "l_loop_nh": 3.978,
+            "path_basis": "routed_copper",
+            "status": "PASS",
+            "reason": "within_6mm_pdn_target"
+          },
+          {
+            "ic_ref": "U_MCU",
+            "ic_pin": "20",
+            "ic_pin_name": "VREF_P",
+            "net": "V3V3",
+            "cap_ref": "C_MCU_VREF",
+            "match_source": "bypass_contract",
+            "pad_distance_mm": 3.629,
+            "power_path_mm": 3.801,
+            "power_vias": 0,
+            "gnd_return_trace_mm": 1.8,
+            "gnd_return_vias": 2,
+            "gnd_plane_return": true,
+            "loop_path_mm": 5.601,
+            "loop_vias": 2,
+            "l_loop_nh": 5.681,
+            "path_basis": "routed_copper",
+            "status": "PASS",
+            "reason": "within_6mm_pdn_target"
+          },
+          {
+            "ic_ref": "U_LDO",
+            "ic_pin": "1",
+            "ic_pin_name": "VIN",
+            "net": "V5V_USB",
+            "cap_ref": "C_LDO_IN",
+            "match_source": "bypass_contract",
+            "pad_distance_mm": 1.6,
+            "power_path_mm": 1.6,
+            "power_vias": 0,
+            "gnd_return_trace_mm": 2.0,
+            "gnd_return_vias": 2,
+            "gnd_plane_return": true,
+            "loop_path_mm": 3.6,
+            "loop_vias": 2,
+            "l_loop_nh": 4.08,
+            "path_basis": "routed_copper",
+            "status": "PASS",
+            "reason": "within_6mm_pdn_target"
+          },
+          {
+            "ic_ref": "U_LDO",
+            "ic_pin": "5",
+            "ic_pin_name": "VOUT",
+            "net": "V3V3",
+            "cap_ref": "C_LDO_OUT",
+            "match_source": "bypass_contract",
+            "pad_distance_mm": 1.913,
+            "power_path_mm": 1.913,
+            "power_vias": 0,
+            "gnd_return_trace_mm": 2.1,
+            "gnd_return_vias": 2,
+            "gnd_plane_return": true,
+            "loop_path_mm": 4.013,
+            "loop_vias": 2,
+            "l_loop_nh": 4.41,
+            "path_basis": "routed_copper",
+            "status": "PASS",
+            "reason": "within_6mm_pdn_target"
+          },
+          {
+            "ic_ref": "U_CAN",
+            "ic_pin": "3",
+            "ic_pin_name": "VCC",
+            "net": "V3V3",
+            "cap_ref": "C_CAN",
+            "match_source": "bypass_contract",
+            "pad_distance_mm": 2.128,
+            "power_path_mm": 2.188,
+            "power_vias": 0,
+            "gnd_return_trace_mm": 2.2,
+            "gnd_return_vias": 2,
+            "gnd_plane_return": true,
+            "loop_path_mm": 4.388,
+            "loop_vias": 2,
+            "l_loop_nh": 4.711,
+            "path_basis": "routed_copper",
+            "status": "PASS",
+            "reason": "within_6mm_pdn_target"
+          },
+          {
+            "ic_ref": "U_RS485",
+            "ic_pin": "8",
+            "ic_pin_name": "VCC",
+            "net": "V3V3",
+            "cap_ref": "C_RS485",
+            "match_source": "bypass_contract",
+            "pad_distance_mm": 1.237,
+            "power_path_mm": 1.324,
+            "power_vias": 0,
+            "gnd_return_trace_mm": 1.7,
+            "gnd_return_vias": 2,
+            "gnd_plane_return": true,
+            "loop_path_mm": 3.024,
+            "loop_vias": 2,
+            "l_loop_nh": 3.619,
+            "path_basis": "routed_copper",
+            "status": "PASS",
+            "reason": "within_6mm_pdn_target"
+          },
+          {
+            "ic_ref": "U_FLASH",
+            "ic_pin": "8",
+            "ic_pin_name": "VCC",
+            "net": "V3V3",
+            "cap_ref": "C_FLASH",
+            "match_source": "bypass_contract",
+            "pad_distance_mm": 1.861,
+            "power_path_mm": 1.861,
+            "power_vias": 0,
+            "gnd_return_trace_mm": 1.7,
+            "gnd_return_vias": 2,
+            "gnd_plane_return": true,
+            "loop_path_mm": 3.561,
+            "loop_vias": 2,
+            "l_loop_nh": 4.049,
+            "path_basis": "routed_copper",
+            "status": "PASS",
+            "reason": "within_6mm_pdn_target"
+          }
+        ]
+      },
+      "diff_pair_stitching": {
+        "status": "PASS",
+        "stitch_radius_mm": 3.0,
+        "gnd_via_count": 44,
+        "total_transitions": 2,
+        "within_limit_transitions": 2,
+        "over_limit_transitions": 0,
+        "max_stitch_dist_mm": 1.852,
+        "transitions": [
+          {
+            "net": "RS485_B",
+            "via_at_mm": [
+              23.814,
+              38.235
+            ],
+            "nearest_gnd_via_mm": 0.95,
+            "limit_mm": 3.0,
+            "within_limit": true,
+            "status": "PASS"
+          },
+          {
+            "net": "RS485_B",
+            "via_at_mm": [
+              21.014,
+              38.135
+            ],
+            "nearest_gnd_via_mm": 1.852,
+            "limit_mm": 3.0,
+            "within_limit": true,
+            "status": "PASS"
+          }
+        ]
+      }
+    }
+  },
+  "summary": {
+    "overall_status": "PASS_WITH_GAPS",
+    "checks_by_status": {
+      "dc_resistance_and_drop": "PASS",
+      "ipc2152_ampacity": "PASS",
+      "thermal_dissipation_and_tj": "PASS",
+      "component_derating": "PASS_PARTIAL_UNKNOWN",
+      "return_path_continuity": "ADVISORY",
+      "pdn_decoupling_and_stitching": "PASS"
+    },
+    "pass_count": 4,
+    "partial_count": 1,
+    "advisory_count": 1,
+    "unknown_count": 0,
+    "fail_count": 0,
+    "mlcc_dc_bias_advisory_count": 0,
+    "unknown_mpn_count": 0
+  },
+  "remaining_evidence_gaps": [
+    "no_3d_fullwave_si_emc_signoff",
+    "no_thermal_chamber_or_ir_thermography",
+    "no_transient_inrush_or_surge_proof",
+    "unmeasured_hardware_bringup"
+  ],
+  "scope": "Offline physics-based L4 electrical, IPC-2152 ampacity, thermal Tj, component derating, and return-path screening; not a substitute for full-wave SI/EMC simulation or physical hardware qualification."
+}

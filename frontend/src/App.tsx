@@ -56,18 +56,6 @@ export default function App() {
   const [workspaceLoading, setWorkspaceLoading] = useState(true)
   const [showAgentPane, setShowAgentPane] = useState(true)
 
-  // Detect OpenRouter OAuth callback query params
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const tab = params.get('tab')
-    const oauth = params.get('oauth')
-    if (tab === 'providers') setActiveTab('providers')
-    if (oauth === 'connected') {
-      setOauthBanner('OpenRouter OAuth 授权成功！已自动加密保存专属凭证并可立即调度全系主流模型。')
-      window.history.replaceState({}, '', window.location.pathname)
-    }
-  }, [])
-
   const loadGlobalData = useCallback(async () => {
     const [pRes, prRes, hRes] = await Promise.all([
       api.listProjects(),
@@ -83,6 +71,28 @@ export default function App() {
       return pRes.projects[0]?.id || null
     })
   }, [])
+
+  // Detect OpenRouter OAuth callback query params (both server redirect & browser PKCE ?code=...)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const tab = params.get('tab')
+    const oauth = params.get('oauth')
+    const code = params.get('code')
+    if (tab === 'providers') setActiveTab('providers')
+    if (oauth === 'connected') {
+      setOauthBanner('OpenRouter OAuth 授权成功！已自动保存专属凭证并可立即调度全系主流模型。')
+      window.history.replaceState({}, '', window.location.pathname)
+    } else if (code) {
+      api.completeBrowserOpenRouterOAuth(code).then((ok) => {
+        setActiveTab('providers')
+        if (ok) {
+          setOauthBanner('OpenRouter OAuth PKCE 授权成功！凭证已保存在当前浏览器本地，可立即调度全系模型。')
+          loadGlobalData()
+        }
+        window.history.replaceState({}, '', window.location.pathname)
+      })
+    }
+  }, [loadGlobalData])
 
   const loadProjectDetail = useCallback(async (id: string) => {
     const res = await api.getProject(id)
@@ -206,14 +216,35 @@ export default function App() {
                       )}
                       <span>{showAgentPane ? '收起助手' : 'AI 总师'}</span>
                     </button>
-                    <a
-                      href={`/api/projects/${projectDetail.project.id}/export.zip`}
-                      className="btn-ghost rounded-lg px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5"
-                      title="下载完整三仓交付包 ZIP"
-                    >
-                      <Download className="w-3.5 h-3.5 text-sky-400" />
-                      <span>导出整机包</span>
-                    </a>
+                    {api.exportZipUrl(projectDetail.project.id) ? (
+                      <a
+                        href={api.exportZipUrl(projectDetail.project.id)!}
+                        className="btn-ghost rounded-lg px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5"
+                        title="下载完整三仓交付包 ZIP"
+                      >
+                        <Download className="w-3.5 h-3.5 text-sky-400" />
+                        <span>导出整机包</span>
+                      </a>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          const blob = new Blob([JSON.stringify(projectDetail.telemetry, null, 2)], {
+                            type: 'application/json',
+                          })
+                          const u = URL.createObjectURL(blob)
+                          const a = document.createElement('a')
+                          a.href = u
+                          a.download = `${projectDetail.project.slug}-telemetry.json`
+                          a.click()
+                          URL.revokeObjectURL(u)
+                        }}
+                        className="btn-ghost rounded-lg px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                        title="导出工程遥测与同源哈希报告 JSON"
+                      >
+                        <Download className="w-3.5 h-3.5 text-sky-400" />
+                        <span>导出遥测</span>
+                      </button>
+                    )}
                   </div>
                 </header>
 
@@ -273,6 +304,7 @@ export default function App() {
                           running={runningPipeline}
                           setRunning={setRunningPipeline}
                           onRunComplete={refreshActive}
+                          onGoToolchains={() => setActiveTab('toolchains')}
                         />
                       )}
                     </div>

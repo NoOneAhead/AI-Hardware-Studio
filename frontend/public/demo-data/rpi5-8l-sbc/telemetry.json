@@ -1,0 +1,568 @@
+{
+  "homology": {
+    "status": "locked",
+    "design_sha256": "4d54f5af25987db6cc08940a62dd5aed63616a3e827c33d866e41577120cf4c0",
+    "schematic_sha256": "edeff28f76c48798bb726814843635b38fe6a19723dcd5e553e57636625d4af0",
+    "mcad_sha256": "4d54f5af25987db6cc08940a62dd5aed63616a3e827c33d866e41577120cf4c0",
+    "mcad_contract_sha256": "7ed8b03fc68ea2dae98517bffb237f934303257e9553d59d610e85027b111051",
+    "fw_sha256": "4d54f5af25987db6cc08940a62dd5aed63616a3e827c33d866e41577120cf4c0",
+    "fw_schematic_sha256": "edeff28f76c48798bb726814843635b38fe6a19723dcd5e553e57636625d4af0",
+    "fw_contract_sha256": "ca5aa0652747eac67ea71223074802c99840515a869c5b3eafa0a11c950a88b3",
+    "header_sha256": "4d54f5af25987db6cc08940a62dd5aed63616a3e827c33d866e41577120cf4c0",
+    "eda_present": true,
+    "mcad_matches": true,
+    "fw_matches": true
+  },
+  "engineering_honesty": {
+    "status": "review_only",
+    "measured": false,
+    "qualified": false,
+    "production": false
+  },
+  "eda": {
+    "has_design": true,
+    "has_request": true,
+    "width_mm": 85.0,
+    "height_mm": 56.0,
+    "layers": 8,
+    "part_count": 77,
+    "route_count": 109,
+    "l4_status": "UNKNOWN",
+    "l4_fail_count": 0,
+    "l4_unknown_mpns": 14,
+    "l4_checks": {
+      "dc_resistance_and_drop": "PASS",
+      "ipc2152_ampacity": "PASS",
+      "thermal_dissipation_and_tj": "PASS_PARTIAL_UNKNOWN",
+      "component_derating": "UNKNOWN",
+      "return_path_continuity": "ADVISORY",
+      "pdn_decoupling_and_stitching": "ADVISORY"
+    },
+    "bom_count": 32,
+    "bom_rows": [
+      {
+        "Comment": "C0805C106K4PACTU",
+        "Designator": "C_1V1_IN,C_1V1_OUT,C_1V8_OUT,C_3V3_IN,C_3V3_OUT,C_BOT_1V1_1,C_BOT_1V8_1,C_BOT_3V3_1,C_BOT_5V0_1,C_BOT_5V0_2",
+        "Footprint": "C0805",
+        "MPN": "C0805C106K4PACTU",
+        "Manufacturer": "KEMET",
+        "LCSC Part #": "C15850",
+        "Quantity": "10",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "C0603C104K5RACTU",
+        "Designator": "C_1V1_SS,C_1V8_IN,C_3V3_SS,C_BOT_1V1_2,C_BOT_1V8_2,C_BOT_3V3_2,C_DRAM,C_EEPROM,C_HUB,C_PHY_A,C_PHY_IO,C_RTC,C_SOC_1V1_A,C_SOC_1V1_B,C_SOC_1V8_A,C_SOC_1V8_B,C_SOC_3V3_A,C_SOC_3V3_B,C_WIFI,C_WIFI_1V8,C_Y50,C_Y54",
+        "Footprint": "C0603",
+        "MPN": "C0603C104K5RACTU",
+        "Manufacturer": "KEMET",
+        "LCSC Part #": "C14663",
+        "Quantity": "22",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "LTST-C191KGKT",
+        "Designator": "D_ACT,D_PWR",
+        "Footprint": "LED0603",
+        "MPN": "LTST-C191KGKT",
+        "Manufacturer": "Lite-On",
+        "LCSC Part #": "C72043",
+        "Quantity": "2",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "MIPI-FPC-ZIF-22P",
+        "Designator": "J_CSI0,J_DSI1",
+        "Footprint": "MIPI_CSI_FPC_ZIF",
+        "MPN": "MIPI-FPC-ZIF-22P",
+        "Manufacturer": "Amphenol / Hirose",
+        "LCSC Part #": "",
+        "Quantity": "2",
+        "Mount": "SMT",
+        "Library Tier": "provisional",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "RJ45-MAGJACK-SMD",
+        "Designator": "J_ETH",
+        "Footprint": "RJ45_SMD",
+        "MPN": "RJ45-MAGJACK-SMD",
+        "Manufacturer": "Wurth/HanRun",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "provisional",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "JST-SH-4P-FAN",
+        "Designator": "J_FAN",
+        "Footprint": "JST_SH_4P",
+        "MPN": "JST-SH-4P-FAN",
+        "Manufacturer": "JST",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "provisional",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "RPI-GPIO-40P-SHROUDED",
+        "Designator": "J_GPIO40",
+        "Footprint": "RPI_GPIO_40P",
+        "MPN": "RPI-GPIO-40P-SHROUDED",
+        "Manufacturer": "Samtec / Amphenol",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "provisional",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "MICRO-HDMI-D-SMD",
+        "Designator": "J_HDMI0,J_HDMI1",
+        "Footprint": "MICRO_HDMI_SMD",
+        "MPN": "MICRO-HDMI-D-SMD",
+        "Manufacturer": "Molex",
+        "LCSC Part #": "",
+        "Quantity": "2",
+        "Mount": "SMT",
+        "Library Tier": "provisional",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "PCIE-FPC-ZIF-16P",
+        "Designator": "J_PCIE",
+        "Footprint": "PCIE_FPC_ZIF",
+        "MPN": "PCIE-FPC-ZIF-16P",
+        "Manufacturer": "Amphenol",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "provisional",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "DM3D-SF-MICROSD",
+        "Designator": "J_SD",
+        "Footprint": "MICROSD_SMD",
+        "MPN": "DM3D-SF-MICROSD",
+        "Manufacturer": "Hirose",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "provisional",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "JST-SH-3P-UART",
+        "Designator": "J_UART",
+        "Footprint": "JST_SH_3P",
+        "MPN": "JST-SH-3P-UART",
+        "Manufacturer": "JST",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "provisional",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "USBA-DUAL-USB2-STACK",
+        "Designator": "J_USB2",
+        "Footprint": "USB2_DUAL_STACK",
+        "MPN": "USBA-DUAL-USB2-STACK",
+        "Manufacturer": "Amphenol / Wurth",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "provisional",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "USBA-DUAL-USB3-STACK",
+        "Designator": "J_USB3",
+        "Footprint": "USB3_DUAL_STACK",
+        "MPN": "USBA-DUAL-USB3-STACK",
+        "Manufacturer": "Amphenol / Wurth",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "provisional",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "USB4110-GF-A",
+        "Designator": "J_USBC",
+        "Footprint": "USBC_16P_SMD",
+        "MPN": "USB4110-GF-A",
+        "Manufacturer": "GCT",
+        "LCSC Part #": "C2927037",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Extended"
+      },
+      {
+        "Comment": "NR4018T2R2M",
+        "Designator": "L_1V1,L_3V3",
+        "Footprint": "IND4040",
+        "MPN": "NR4018T2R2M",
+        "Manufacturer": "Taiyo Yuden",
+        "LCSC Part #": "C913207",
+        "Quantity": "2",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Extended"
+      },
+      {
+        "Comment": "RC0603FR-0710KL",
+        "Designator": "R_1V1_FBB,R_3V3_FBT,R_PWR_PU",
+        "Footprint": "R0603",
+        "MPN": "RC0603FR-0710KL",
+        "Manufacturer": "YAGEO",
+        "LCSC Part #": "C25804",
+        "Quantity": "3",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "RC0603FR-075K1L",
+        "Designator": "R_1V1_FBT,R_3V3_FBB,R_CC1,R_CC2",
+        "Footprint": "R0603",
+        "MPN": "RC0603FR-075K1L",
+        "Manufacturer": "YAGEO",
+        "LCSC Part #": "C23186",
+        "Quantity": "4",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "RC0603FR-0712K1L",
+        "Designator": "R_HUB_B,R_PHY_B",
+        "Footprint": "R0603",
+        "MPN": "RC0603FR-0712K1L",
+        "Manufacturer": "YAGEO",
+        "LCSC Part #": "",
+        "Quantity": "2",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "RC0603FR-074K7L",
+        "Designator": "R_I2C1_SCL,R_I2C1_SDA",
+        "Footprint": "R0603",
+        "MPN": "RC0603FR-074K7L",
+        "Manufacturer": "YAGEO",
+        "LCSC Part #": "C23162",
+        "Quantity": "2",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "RC0603FR-07330RL",
+        "Designator": "R_LED_ACT,R_LED_PWR,R_PHY_A,R_PHY_L",
+        "Footprint": "R0603",
+        "MPN": "RC0603FR-07330RL",
+        "Manufacturer": "YAGEO",
+        "LCSC Part #": "C23138",
+        "Quantity": "4",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "PWR-BTN-TACT-SW",
+        "Designator": "SW_PWR",
+        "Footprint": "TACT_BTN_RA_SMD",
+        "MPN": "PWR-BTN-TACT-SW",
+        "Manufacturer": "C&K / Alps",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "provisional",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "MT53E1G32D2-LPDDR4X",
+        "Designator": "U_DRAM",
+        "Footprint": "LPDDR4X_FBGA",
+        "MPN": "MT53E1G32D2-LPDDR4X",
+        "Manufacturer": "Micron",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "provisional",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "W25Q128JVSIQ",
+        "Designator": "U_EEPROM",
+        "Footprint": "SOIC8",
+        "MPN": "W25Q128JVSIQ",
+        "Manufacturer": "Winbond Electronics",
+        "LCSC Part #": "C113767",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Extended"
+      },
+      {
+        "Comment": "AP2112K-1.8TRG1",
+        "Designator": "U_LDO_1V8",
+        "Footprint": "SOT23_5",
+        "MPN": "AP2112K-1.8TRG1",
+        "Manufacturer": "Diodes Incorporated",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "DP83848IVV",
+        "Designator": "U_PHY",
+        "Footprint": "LQFP48",
+        "MPN": "DP83848IVV",
+        "Manufacturer": "Texas Instruments",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "TPS62130ARGTR",
+        "Designator": "U_PMIC_1V1,U_PMIC_3V3",
+        "Footprint": "VQFN16_EP",
+        "MPN": "TPS62130ARGTR",
+        "Manufacturer": "Texas Instruments",
+        "LCSC Part #": "C128024",
+        "Quantity": "2",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Extended"
+      },
+      {
+        "Comment": "PCF85063AT",
+        "Designator": "U_RTC",
+        "Footprint": "SOIC8",
+        "MPN": "PCF85063AT",
+        "Manufacturer": "NXP",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "BCM2712-FCBGA256",
+        "Designator": "U_SOC",
+        "Footprint": "SOC_IHS_BGA256",
+        "MPN": "BCM2712-FCBGA256",
+        "Manufacturer": "Broadcom",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "provisional",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "USB2514BI-AEZG-TR",
+        "Designator": "U_USB_HUB",
+        "Footprint": "QFN36_EP",
+        "MPN": "USB2514BI-AEZG-TR",
+        "Manufacturer": "Microchip",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "provisional",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "CYW43455-RF-CAN",
+        "Designator": "U_WIFI",
+        "Footprint": "RF_SHIELD_CAN",
+        "MPN": "CYW43455-RF-CAN",
+        "Manufacturer": "Infineon / Murata",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "provisional",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "DSC1001-50M",
+        "Designator": "Y_50M",
+        "Footprint": "OSC3225",
+        "MPN": "DSC1001-50M",
+        "Manufacturer": "Microchip Technology",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": ""
+      },
+      {
+        "Comment": "DSC1001-54M",
+        "Designator": "Y_54M",
+        "Footprint": "OSC3225",
+        "MPN": "DSC1001-54M",
+        "Manufacturer": "Microchip Technology",
+        "LCSC Part #": "",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": ""
+      }
+    ]
+  },
+  "mcad": {
+    "has_contract": true,
+    "port_count": 16,
+    "mount_hole_count": 4,
+    "processes": [
+      {
+        "process": "print3d",
+        "material": "PETG-CF",
+        "dfm_passed": true,
+        "assembly_passed": true,
+        "interference_mm3": 0.0,
+        "step_interference_mm3": 0.0,
+        "coaxiality_max_mm": 0.0,
+        "dfa_passed": true,
+        "dfa_mode": null,
+        "overmold_blocked": null,
+        "has_drawing_svg": true,
+        "has_drawing_dxf": true,
+        "has_light_pipes": true
+      },
+      {
+        "process": "cnc",
+        "material": "AL 6061-T6",
+        "dfm_passed": true,
+        "assembly_passed": true,
+        "interference_mm3": 0.0,
+        "step_interference_mm3": 0.0,
+        "coaxiality_max_mm": 0.0,
+        "dfa_passed": true,
+        "dfa_mode": null,
+        "overmold_blocked": null,
+        "has_drawing_svg": true,
+        "has_drawing_dxf": true,
+        "has_light_pipes": true
+      },
+      {
+        "process": "sheet_metal",
+        "material": "AL 5052-H32",
+        "dfm_passed": true,
+        "assembly_passed": true,
+        "interference_mm3": 0.0,
+        "step_interference_mm3": 0.0,
+        "coaxiality_max_mm": 0.0,
+        "dfa_passed": true,
+        "dfa_mode": null,
+        "overmold_blocked": null,
+        "has_drawing_svg": true,
+        "has_drawing_dxf": true,
+        "has_light_pipes": false
+      }
+    ]
+  },
+  "fw": {
+    "has_contract": true,
+    "mcu_part": "BCM2712-FCBGA256",
+    "mcu_arch": "aarch64",
+    "bus_count": 0,
+    "bus_types": [],
+    "overall_passed": true,
+    "static_audit_violations": 0,
+    "dtc_passed": null,
+    "vhil_passed": null,
+    "vhil_summary": null,
+    "qemu_sil_passed": null,
+    "qemu_sil_status": null,
+    "target_build": {},
+    "has_firmware_bin": false,
+    "has_board_dtb": true
+  },
+  "viewers": {
+    "mcad_3d": true,
+    "eda_3d": true,
+    "eda_assembly_svg": true,
+    "schematic_pages": [
+      "page-001.svg",
+      "page-002.svg",
+      "page-003.svg",
+      "page-004.svg"
+    ],
+    "drawings": [
+      {
+        "process": "cnc",
+        "svg": "mcad/cnc/engineering_drawing.svg",
+        "dxf": "mcad/cnc/engineering_drawing.dxf"
+      },
+      {
+        "process": "print3d",
+        "svg": "mcad/print3d/engineering_drawing.svg",
+        "dxf": "mcad/print3d/engineering_drawing.dxf"
+      },
+      {
+        "process": "sheet_metal",
+        "svg": "mcad/sheet_metal/engineering_drawing.svg",
+        "dxf": "mcad/sheet_metal/engineering_drawing.dxf"
+      }
+    ]
+  },
+  "code_files": [
+    {
+      "path": "eda/request.json",
+      "label": "request.json"
+    },
+    {
+      "path": "fw/firmware/include/board_contract.h",
+      "label": "board_contract.h"
+    },
+    {
+      "path": "fw/validation_report.json",
+      "label": "validation_report.json"
+    },
+    {
+      "path": "mcad/mechanical_contract.json",
+      "label": "mechanical_contract.json"
+    },
+    {
+      "path": "eda/l4_electrical_audit.json",
+      "label": "l4_electrical_audit.json"
+    },
+    {
+      "path": "fw/firmware/dts/raspberry-pi-5-8l.dts",
+      "label": "raspberry-pi-5-8l.dts"
+    },
+    {
+      "path": "fw/firmware/src/main.c",
+      "label": "main.c"
+    },
+    {
+      "path": "fw/firmware/src/peripherals.c",
+      "label": "peripherals.c"
+    },
+    {
+      "path": "fw/firmware/src/power_seq.c",
+      "label": "power_seq.c"
+    },
+    {
+      "path": "fw/firmware/src/thermal_fan.c",
+      "label": "thermal_fan.c"
+    }
+  ]
+}

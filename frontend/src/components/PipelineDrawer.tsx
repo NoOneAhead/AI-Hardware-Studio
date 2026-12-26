@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
-import { Box, Cpu, Database, Layers, Loader2, Play, ShieldCheck, Terminal, Zap } from 'lucide-react'
+import { Box, Cpu, Database, Layers, Loader2, Play, Server, ShieldCheck, Terminal, Zap } from 'lucide-react'
 import { consumeSSE } from '../lib/api'
+import { getRuntimeMode } from '../lib/runtime'
 import type { PipelineRunRecord } from '../lib/types'
 
 interface Props {
@@ -10,9 +11,11 @@ interface Props {
   running: boolean
   setRunning: (v: boolean) => void
   onRunComplete: () => void
+  onGoToolchains?: () => void
 }
 
-export function PipelineDrawer({ projectId, runs, atlasEnabled, running, setRunning, onRunComplete }: Props) {
+export function PipelineDrawer({ projectId, runs, atlasEnabled, running, setRunning, onRunComplete, onGoToolchains }: Props) {
+  const isBrowserMode = getRuntimeMode() === 'browser'
   const [logs, setLogs] = useState<string[]>([])
   const [activeStage, setActiveStage] = useState<string>('')
   const [lastResult, setLastResult] = useState<{ status: string; duration_ms: number } | null>(null)
@@ -88,6 +91,24 @@ export function PipelineDrawer({ projectId, runs, atlasEnabled, running, setRunn
 
   return (
     <div className="h-full flex flex-col gap-3">
+      {isBrowserMode && (
+        <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
+          <div className="flex items-center gap-2.5 text-sky-200">
+            <Server className="w-4 h-4 text-sky-400 shrink-0" />
+            <span>
+              当前为 <strong>GitHub Pages 静态公网模式</strong>：3D/2D/BOM 检视与浏览器直连 AI 总师已就绪；原生 Rust/OpenCASCADE/ARM-GCC 编译需连接本机或自建算力后端。
+            </span>
+          </div>
+          {onGoToolchains && (
+            <button
+              onClick={onGoToolchains}
+              className="btn-primary rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer shrink-0"
+            >
+              连接算力后端
+            </button>
+          )}
+        </div>
+      )}
       {/* Control Buttons */}
       <div className="panel-surface rounded-xl p-3.5 space-y-2.5 shrink-0">
         <div className="flex items-center justify-between">

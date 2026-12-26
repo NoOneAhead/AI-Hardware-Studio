@@ -1,6 +1,13 @@
 import { useState } from 'react'
-import { Box, CheckCircle2, Cpu, Database, Layers, Lock, RefreshCw, XCircle } from 'lucide-react'
+import { Box, CheckCircle2, Cpu, Database, Globe, Layers, Lock, RefreshCw, Server, XCircle } from 'lucide-react'
 import { api } from '../lib/api'
+import {
+  detectRuntimeMode,
+  getRuntimeMode,
+  getSavedBackendUrl,
+  setSavedBackendUrl,
+  testBackendUrl,
+} from '../lib/runtime'
 import type { EcosystemHealth } from '../lib/types'
 
 interface Props {
@@ -11,6 +18,33 @@ interface Props {
 export function ToolchainsView({ health, onRefresh }: Props) {
   const [refreshing, setRefreshing] = useState(false)
   const [toggling, setToggling] = useState(false)
+  const [backendInput, setBackendInput] = useState(() => getSavedBackendUrl() || 'http://127.0.0.1:8780')
+  const [connecting, setConnecting] = useState(false)
+  const [connectMsg, setConnectMsg] = useState('')
+  const mode = getRuntimeMode()
+
+  const handleConnectBackend = async () => {
+    setConnecting(true)
+    setConnectMsg('')
+    try {
+      const ok = await testBackendUrl(backendInput)
+      if (!ok) {
+        setConnectMsg(`无法连接到 ${backendInput}/api/ping（请确认后端已运行且允许跨域）。`)
+        return
+      }
+      setSavedBackendUrl(backendInput)
+      await detectRuntimeMode(true)
+      window.location.reload()
+    } finally {
+      setConnecting(false)
+    }
+  }
+
+  const handleDisconnectBackend = async () => {
+    setSavedBackendUrl('')
+    await detectRuntimeMode(true)
+    window.location.reload()
+  }
 
   const handleRefresh = async () => {
     setRefreshing(true)
@@ -61,6 +95,55 @@ export function ToolchainsView({ health, onRefresh }: Props) {
           <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
           <span>重新探测宿主机</span>
         </button>
+      </div>
+
+      {/* Compute Backend Connector Card */}
+      <div className="panel-surface rounded-2xl p-5 space-y-3 border-sky-500/25">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            {mode === 'server' ? <Server className="w-4 h-4 text-emerald-400" /> : <Globe className="w-4 h-4 text-sky-400" />}
+            <span className="text-sm font-semibold">
+              当前运行模式：{mode === 'server' ? '全栈算力后端模式（Full-Stack Compute Server）' : 'GitHub Pages 静态公网模式（Browser Showcase）'}
+            </span>
+          </div>
+          <span
+            className={`font-mono-tech text-[10px] px-2.5 py-0.5 rounded-full border ${
+              mode === 'server'
+                ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-400'
+                : 'border-sky-500/35 bg-sky-500/12 text-sky-300'
+            }`}
+          >
+            {mode === 'server' ? 'BACKEND CONNECTED' : 'STATIC EDGE MODE'}
+          </span>
+        </div>
+
+        <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+          {mode === 'server'
+            ? '已直连真实 FastAPI 硬件算力后端，全部 AI-EDA / AI-MCAD / AI-FW 实时构建、加密 Key 存储与嵌入式仿真均处于启用状态。'
+            : 'GitHub Pages 仅托管静态页面（无法在 GitHub 服务器上运行 Rust/OpenCASCADE/ARM-GCC）。你可以直接在浏览器体验 3D/2D/BOM 和 OpenRouter/BYOK 大模型对话，或在本机/云服务器启动后端并填入下方地址以解锁完整实时编译能力。'}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <input
+            value={backendInput}
+            onChange={(e) => setBackendInput(e.target.value)}
+            placeholder="http://127.0.0.1:8780 或 https://your-compute-host.com"
+            className="flex-1 min-w-[260px] input-precision px-3 py-2 text-xs font-mono-tech"
+          />
+          <button
+            onClick={handleConnectBackend}
+            disabled={connecting || !backendInput.trim()}
+            className="btn-primary rounded-lg px-4 py-2 text-xs font-medium cursor-pointer"
+          >
+            {connecting ? '探测中…' : '测试并连接算力后端'}
+          </button>
+          {getSavedBackendUrl() && (
+            <button onClick={handleDisconnectBackend} className="btn-ghost rounded-lg px-3 py-2 text-xs cursor-pointer">
+              切回静态模式
+            </button>
+          )}
+        </div>
+        {connectMsg && <div className="text-xs text-rose-400">{connectMsg}</div>}
       </div>
 
       {/* 3 Core Public Repos */}

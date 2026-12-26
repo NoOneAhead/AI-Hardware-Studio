@@ -37,6 +37,7 @@ app.add_middleware(
         "http://localhost:5173",
         "http://127.0.0.1:8780",
         "http://localhost:8780",
+        "https://nooneahead.github.io",
     ],
     allow_credentials=True,
     allow_methods=["*"],

@@ -1,0 +1,451 @@
+{
+  "homology": {
+    "status": "locked",
+    "design_sha256": "eca5167dd7bb239e2a4f296f3796159b3863ca33a6f1893035a5cd6ac714768c",
+    "schematic_sha256": "6bbbf8ae5678ce7ddc03f0bae9425f1d4b4666009fbb6c20065e8f2977ef1a6d",
+    "mcad_sha256": "eca5167dd7bb239e2a4f296f3796159b3863ca33a6f1893035a5cd6ac714768c",
+    "mcad_contract_sha256": "a0097f04a369d6f4c767c42573e9db5b24dea1188f8c021018b0f7f69a51eb37",
+    "fw_sha256": "eca5167dd7bb239e2a4f296f3796159b3863ca33a6f1893035a5cd6ac714768c",
+    "fw_schematic_sha256": "6bbbf8ae5678ce7ddc03f0bae9425f1d4b4666009fbb6c20065e8f2977ef1a6d",
+    "fw_contract_sha256": "1703c7da7a72ab4d97442e34b59f73b76684c98a6c0feaf52df47c9ea2579a94",
+    "header_sha256": "eca5167dd7bb239e2a4f296f3796159b3863ca33a6f1893035a5cd6ac714768c",
+    "eda_present": true,
+    "mcad_matches": true,
+    "fw_matches": true
+  },
+  "engineering_honesty": {
+    "status": "review_only",
+    "measured": false,
+    "qualified": false,
+    "production": false
+  },
+  "eda": {
+    "has_design": true,
+    "has_request": true,
+    "width_mm": 80.0,
+    "height_mm": 56.0,
+    "layers": 4,
+    "part_count": 45,
+    "route_count": 38,
+    "l4_status": "PASS_WITH_GAPS",
+    "l4_fail_count": 0,
+    "l4_unknown_mpns": 0,
+    "l4_checks": {
+      "dc_resistance_and_drop": "PASS",
+      "ipc2152_ampacity": "PASS",
+      "thermal_dissipation_and_tj": "PASS",
+      "component_derating": "PASS_PARTIAL_UNKNOWN",
+      "return_path_continuity": "ADVISORY",
+      "pdn_decoupling_and_stitching": "PASS"
+    },
+    "bom_count": 21,
+    "bom_rows": [
+      {
+        "Comment": "C0603C104K5RACTU",
+        "Designator": "C_AIN0,C_AIN1,C_AIN2,C_CAN,C_FLASH,C_LDO_IN,C_MCU_1,C_MCU_2,C_MCU_3,C_MCU_A,C_MCU_VBAT,C_MCU_VREF,C_NRST,C_RS485",
+        "Footprint": "C0603",
+        "MPN": "C0603C104K5RACTU",
+        "Manufacturer": "KEMET",
+        "LCSC Part #": "C14663",
+        "Quantity": "14",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "C0603C220J5GACTU",
+        "Designator": "C_HSE1,C_HSE2",
+        "Footprint": "C0603",
+        "MPN": "C0603C220J5GACTU",
+        "Manufacturer": "KEMET",
+        "LCSC Part #": "C1653",
+        "Quantity": "2",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "C0805C106K4PACTU",
+        "Designator": "C_LDO_BULK,C_LDO_OUT",
+        "Footprint": "C0805",
+        "MPN": "C0805C106K4PACTU",
+        "Manufacturer": "KEMET",
+        "LCSC Part #": "C15850",
+        "Quantity": "2",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "ESD2CAN24DBZRQ1",
+        "Designator": "D_485_ESD,D_CAN_ESD",
+        "Footprint": "SOT23_3",
+        "MPN": "ESD2CAN24DBZRQ1",
+        "Manufacturer": "Texas Instruments",
+        "LCSC Part #": "C2891772",
+        "Quantity": "2",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Extended"
+      },
+      {
+        "Comment": "LTST-C191KGKT",
+        "Designator": "D_ACT,D_PWR",
+        "Footprint": "LED0603",
+        "MPN": "LTST-C191KGKT",
+        "Manufacturer": "Lite-On",
+        "LCSC Part #": "C72043",
+        "Quantity": "2",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "1984633",
+        "Designator": "J_BUS",
+        "Footprint": "PHOENIX_PT_4P",
+        "MPN": "1984633",
+        "Manufacturer": "Phoenix Contact",
+        "LCSC Part #": "C290845",
+        "Quantity": "1",
+        "Mount": "THT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Extended"
+      },
+      {
+        "Comment": "S4B-XH-A",
+        "Designator": "J_DAQ",
+        "Footprint": "JST_XH_4P_RA",
+        "MPN": "S4B-XH-A",
+        "Manufacturer": "JST",
+        "LCSC Part #": "C157925",
+        "Quantity": "1",
+        "Mount": "THT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Extended"
+      },
+      {
+        "Comment": "TSW-104-07-G-S",
+        "Designator": "J_SWD",
+        "Footprint": "TSW1x4",
+        "MPN": "TSW-104-07-G-S",
+        "Manufacturer": "",
+        "LCSC Part #": "C3335156",
+        "Quantity": "1",
+        "Mount": "THT",
+        "Library Tier": "core",
+        "LCSC Library Tier": "Extended"
+      },
+      {
+        "Comment": "USB4110-GF-A",
+        "Designator": "J_USBC",
+        "Footprint": "USBC_16P_SMD",
+        "MPN": "USB4110-GF-A",
+        "Manufacturer": "GCT",
+        "LCSC Part #": "C2927037",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Extended"
+      },
+      {
+        "Comment": "RC0603FR-07120RL",
+        "Designator": "R_485_TERM,R_CAN_TERM",
+        "Footprint": "R0603",
+        "MPN": "RC0603FR-07120RL",
+        "Manufacturer": "YAGEO",
+        "LCSC Part #": "C22787",
+        "Quantity": "2",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "RC0603FR-071KL",
+        "Designator": "R_AIN0,R_AIN1,R_AIN2,R_LED_ACT,R_LED_PWR",
+        "Footprint": "R0603",
+        "MPN": "RC0603FR-071KL",
+        "Manufacturer": "YAGEO",
+        "LCSC Part #": "C21190",
+        "Quantity": "5",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "RC0603FR-075K1L",
+        "Designator": "R_CC1,R_CC2",
+        "Footprint": "R0603",
+        "MPN": "RC0603FR-075K1L",
+        "Manufacturer": "YAGEO",
+        "LCSC Part #": "C23186",
+        "Quantity": "2",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "RC0603FR-0710KL",
+        "Designator": "R_NRST",
+        "Footprint": "R0603",
+        "MPN": "RC0603FR-0710KL",
+        "Manufacturer": "YAGEO",
+        "LCSC Part #": "C25804",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "RC0603FR-0722RL",
+        "Designator": "R_USB_DM,R_USB_DP",
+        "Footprint": "R0603",
+        "MPN": "RC0603FR-0722RL",
+        "Manufacturer": "YAGEO",
+        "LCSC Part #": "C23345",
+        "Quantity": "2",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "SN65HVD230DR",
+        "Designator": "U_CAN",
+        "Footprint": "SOIC8",
+        "MPN": "SN65HVD230DR",
+        "Manufacturer": "Texas Instruments",
+        "LCSC Part #": "C12084",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Extended"
+      },
+      {
+        "Comment": "W25Q128JVSIQ",
+        "Designator": "U_FLASH",
+        "Footprint": "SOIC8",
+        "MPN": "W25Q128JVSIQ",
+        "Manufacturer": "Winbond Electronics",
+        "LCSC Part #": "C113767",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Extended"
+      },
+      {
+        "Comment": "AP2112K-3.3TRG1",
+        "Designator": "U_LDO",
+        "Footprint": "SOT23_5",
+        "MPN": "AP2112K-3.3TRG1",
+        "Manufacturer": "Diodes Incorporated",
+        "LCSC Part #": "C51118",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Extended"
+      },
+      {
+        "Comment": "STM32G431CBU6",
+        "Designator": "U_MCU",
+        "Footprint": "UFQFPN48",
+        "MPN": "STM32G431CBU6",
+        "Manufacturer": "STMicroelectronics",
+        "LCSC Part #": "C529356",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Extended"
+      },
+      {
+        "Comment": "THVD1450DR",
+        "Designator": "U_RS485",
+        "Footprint": "D0008A",
+        "MPN": "THVD1450DR",
+        "Manufacturer": "",
+        "LCSC Part #": "C2651783",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "core",
+        "LCSC Library Tier": "Extended"
+      },
+      {
+        "Comment": "USBLC6-2SC6",
+        "Designator": "U_USB_ESD",
+        "Footprint": "SOT23_6",
+        "MPN": "USBLC6-2SC6",
+        "Manufacturer": "STMicroelectronics",
+        "LCSC Part #": "C7519",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Basic"
+      },
+      {
+        "Comment": "ABM8G-25.000MHZ-4Y-T3",
+        "Designator": "Y_HSE",
+        "Footprint": "XTAL3225",
+        "MPN": "ABM8G-25.000MHZ-4Y-T3",
+        "Manufacturer": "Abracon",
+        "LCSC Part #": "C398336",
+        "Quantity": "1",
+        "Mount": "SMT",
+        "Library Tier": "verified",
+        "LCSC Library Tier": "Extended"
+      }
+    ]
+  },
+  "mcad": {
+    "has_contract": true,
+    "port_count": 6,
+    "mount_hole_count": 4,
+    "processes": [
+      {
+        "process": "print3d",
+        "material": "PETG-CF",
+        "dfm_passed": true,
+        "assembly_passed": true,
+        "interference_mm3": 0.0,
+        "step_interference_mm3": 0.0,
+        "coaxiality_max_mm": 0.0,
+        "dfa_passed": true,
+        "dfa_mode": null,
+        "overmold_blocked": null,
+        "has_drawing_svg": true,
+        "has_drawing_dxf": true,
+        "has_light_pipes": true
+      },
+      {
+        "process": "cnc",
+        "material": "AL 6061-T6",
+        "dfm_passed": true,
+        "assembly_passed": true,
+        "interference_mm3": 0.0,
+        "step_interference_mm3": 0.0,
+        "coaxiality_max_mm": 0.0,
+        "dfa_passed": true,
+        "dfa_mode": null,
+        "overmold_blocked": null,
+        "has_drawing_svg": true,
+        "has_drawing_dxf": true,
+        "has_light_pipes": true
+      },
+      {
+        "process": "sheet_metal",
+        "material": "AL 5052-H32",
+        "dfm_passed": true,
+        "assembly_passed": true,
+        "interference_mm3": 0.0,
+        "step_interference_mm3": 0.0,
+        "coaxiality_max_mm": 0.0,
+        "dfa_passed": true,
+        "dfa_mode": null,
+        "overmold_blocked": null,
+        "has_drawing_svg": true,
+        "has_drawing_dxf": true,
+        "has_light_pipes": false
+      }
+    ]
+  },
+  "fw": {
+    "has_contract": true,
+    "mcu_part": "STM32G431CBU6",
+    "mcu_arch": "arm-cortex-m4",
+    "bus_count": 0,
+    "bus_types": [],
+    "overall_passed": true,
+    "static_audit_violations": 0,
+    "dtc_passed": null,
+    "vhil_passed": null,
+    "vhil_summary": null,
+    "qemu_sil_passed": null,
+    "qemu_sil_status": null,
+    "target_build": {},
+    "has_firmware_bin": true,
+    "has_board_dtb": true
+  },
+  "viewers": {
+    "mcad_3d": true,
+    "eda_3d": true,
+    "eda_assembly_svg": true,
+    "schematic_pages": [
+      "page-001.svg",
+      "page-002.svg",
+      "page-003.svg"
+    ],
+    "drawings": [
+      {
+        "process": "cnc",
+        "svg": "mcad/cnc/engineering_drawing.svg",
+        "dxf": "mcad/cnc/engineering_drawing.dxf"
+      },
+      {
+        "process": "print3d",
+        "svg": "mcad/print3d/engineering_drawing.svg",
+        "dxf": "mcad/print3d/engineering_drawing.dxf"
+      },
+      {
+        "process": "sheet_metal",
+        "svg": "mcad/sheet_metal/engineering_drawing.svg",
+        "dxf": "mcad/sheet_metal/engineering_drawing.dxf"
+      }
+    ]
+  },
+  "code_files": [
+    {
+      "path": "eda/request.json",
+      "label": "request.json"
+    },
+    {
+      "path": "fw/firmware/include/board_contract.h",
+      "label": "board_contract.h"
+    },
+    {
+      "path": "fw/firmware/zephyr/board.overlay",
+      "label": "board.overlay"
+    },
+    {
+      "path": "fw/firmware/flash/flash_openocd.cfg",
+      "label": "flash_openocd.cfg"
+    },
+    {
+      "path": "fw/validation_report.json",
+      "label": "validation_report.json"
+    },
+    {
+      "path": "mcad/mechanical_contract.json",
+      "label": "mechanical_contract.json"
+    },
+    {
+      "path": "eda/l4_electrical_audit.json",
+      "label": "l4_electrical_audit.json"
+    },
+    {
+      "path": "fw/firmware/dts/stm32-industrial-can-rs485-usbc-4l.dts",
+      "label": "stm32-industrial-can-rs485-usbc-4l.dts"
+    },
+    {
+      "path": "fw/firmware/src/factory_test.c",
+      "label": "factory_test.c"
+    },
+    {
+      "path": "fw/firmware/src/main.c",
+      "label": "main.c"
+    },
+    {
+      "path": "fw/firmware/src/mcu_bsp.c",
+      "label": "mcu_bsp.c"
+    },
+    {
+      "path": "fw/firmware/src/peripherals.c",
+      "label": "peripherals.c"
+    },
+    {
+      "path": "fw/firmware/src/power_seq.c",
+      "label": "power_seq.c"
+    },
+    {
+      "path": "fw/firmware/src/thermal_fan.c",
+      "label": "thermal_fan.c"
+    }
+  ]
+}

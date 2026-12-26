@@ -1,0 +1,129 @@
+{
+  "templates": [
+    {
+      "id": "stm32-industrial-4l",
+      "name": "STM32G431 4-Layer Industrial CAN/RS485/USB-C",
+      "short_name": "STM32G431 4L Industrial",
+      "badge": "100% Certified · 4L",
+      "board_type": "industrial_mcu",
+      "summary": "45/45 认证件与 LCSC 全覆盖、三工艺全齐平外壳 + 顶面螺丝刀窗 + STM32 可烧录固件与 QEMU ARM 真机 SIL 实证标杆。",
+      "eda_build_dir": "stm32-industrial-can-rs485-usbc-4L",
+      "mcad_build_dir": "stm32-industrial-can-rs485-usbc-4L",
+      "fw_build_dir": "stm32-industrial-can-rs485-usbc-4L",
+      "highlights": [
+        "45/45 认证件",
+        "3+2 轴 CNC + 3D + 钣金",
+        "QEMU ARM 真机 SIL PASS",
+        "3-Way SHA256 Locked"
+      ]
+    },
+    {
+      "id": "rpi5-8l-sbc",
+      "name": "Raspberry Pi 5 8-Layer Commercial SBC",
+      "short_name": "Raspberry Pi 5 8L SBC",
+      "badge": "8-Layer HDI · Flagship",
+      "board_type": "linux_sbc",
+      "summary": "77 器件 8 层高速主板、16/16 差分对、261 体 STEP、MacBook 级 3+2 侧铣 CNC 铝铠甲、ARM64 交叉编译与零警告 Linux DTB。",
+      "eda_build_dir": "raspberry-pi-5-8L",
+      "mcad_build_dir": "raspberry-pi-5-8L",
+      "fw_build_dir": "raspberry-pi-5-8L",
+      "highlights": [
+        "16/16 差分对全通",
+        "261 体 STEP 0 干涉",
+        "ARM64 6.4 KB + 0 警 DTB",
+        "3-Way SHA256 Locked"
+      ]
+    },
+    {
+      "id": "eda-controller-swd",
+      "name": "Declarative Controller + 1×4 SWD (Greenfield)",
+      "short_name": "Controller + SWD",
+      "badge": "Declarative · 2L/4L",
+      "board_type": "mcu_controller",
+      "summary": "从 AI-EDA 声明式工程出发，一键运行 AI-EDA → AI-MCAD → AI-FW 全链条实时生成原理图、PCB、三工艺外壳与固件。",
+      "eda_example": "examples/composition/layout/controller-swd.json",
+      "highlights": [
+        "实时从零编译",
+        "标准 1×4 SWD",
+        "可由 AI 直接修改 JSON"
+      ]
+    },
+    {
+      "id": "eda-serial-free",
+      "name": "Free-Outline Industrial Serial Interface (Greenfield)",
+      "short_name": "Industrial Serial Board",
+      "badge": "Declarative · Free Outline",
+      "board_type": "industrial_interface",
+      "summary": "自由板框与工业接线声明式示例，适合测试板框编辑、自动布局布线与外壳联动重构。",
+      "eda_example": "examples/composition/layout/serial-free.json",
+      "highlights": [
+        "自由板框示例",
+        "工业接线端口",
+        "全链条实时构建"
+      ]
+    },
+    {
+      "id": "eda-ladder",
+      "name": "Precision Analog Ladder Network (Greenfield)",
+      "short_name": "Analog Ladder",
+      "badge": "Declarative · Fast Build",
+      "board_type": "analog_sensor",
+      "summary": "轻量快速编译示例（数秒出板），适合快速验证 AI-EDA 声明式修改与 MCP/Agent 工具调用闭环。",
+      "eda_example": "examples/composition/ladder.json",
+      "highlights": [
+        "秒级构建",
+        "适合 Agent 交互实验"
+      ]
+    },
+    {
+      "id": "blank",
+      "name": "Blank Hardware Workspace",
+      "short_name": "Blank Project",
+      "badge": "Custom",
+      "board_type": "custom",
+      "summary": "干净的独立硬件工程目录，直接与 AI 总师对话规划 Phase 0 架构并编写声明式设计。",
+      "highlights": [
+        "独立隔离空间",
+        "AI 从零规划"
+      ]
+    }
+  ],
+  "demos": {
+    "stm32-industrial-4l": {
+      "template_id": "stm32-industrial-4l",
+      "homology": {
+        "status": "locked",
+        "design_sha256": "eca5167dd7bb239e2a4f296f3796159b3863ca33a6f1893035a5cd6ac714768c",
+        "schematic_sha256": "6bbbf8ae5678ce7ddc03f0bae9425f1d4b4666009fbb6c20065e8f2977ef1a6d",
+        "mcad_sha256": "eca5167dd7bb239e2a4f296f3796159b3863ca33a6f1893035a5cd6ac714768c",
+        "mcad_contract_sha256": "a0097f04a369d6f4c767c42573e9db5b24dea1188f8c021018b0f7f69a51eb37",
+        "fw_sha256": "eca5167dd7bb239e2a4f296f3796159b3863ca33a6f1893035a5cd6ac714768c",
+        "fw_schematic_sha256": "6bbbf8ae5678ce7ddc03f0bae9425f1d4b4666009fbb6c20065e8f2977ef1a6d",
+        "fw_contract_sha256": "1703c7da7a72ab4d97442e34b59f73b76684c98a6c0feaf52df47c9ea2579a94",
+        "header_sha256": "eca5167dd7bb239e2a4f296f3796159b3863ca33a6f1893035a5cd6ac714768c",
+        "eda_present": true,
+        "mcad_matches": true,
+        "fw_matches": true
+      },
+      "has_3d_viewer": true
+    },
+    "rpi5-8l-sbc": {
+      "template_id": "rpi5-8l-sbc",
+      "homology": {
+        "status": "locked",
+        "design_sha256": "4d54f5af25987db6cc08940a62dd5aed63616a3e827c33d866e41577120cf4c0",
+        "schematic_sha256": "edeff28f76c48798bb726814843635b38fe6a19723dcd5e553e57636625d4af0",
+        "mcad_sha256": "4d54f5af25987db6cc08940a62dd5aed63616a3e827c33d866e41577120cf4c0",
+        "mcad_contract_sha256": "7ed8b03fc68ea2dae98517bffb237f934303257e9553d59d610e85027b111051",
+        "fw_sha256": "4d54f5af25987db6cc08940a62dd5aed63616a3e827c33d866e41577120cf4c0",
+        "fw_schematic_sha256": "edeff28f76c48798bb726814843635b38fe6a19723dcd5e553e57636625d4af0",
+        "fw_contract_sha256": "ca5aa0652747eac67ea71223074802c99840515a869c5b3eafa0a11c950a88b3",
+        "header_sha256": "4d54f5af25987db6cc08940a62dd5aed63616a3e827c33d866e41577120cf4c0",
+        "eda_present": true,
+        "mcad_matches": true,
+        "fw_matches": true
+      },
+      "has_3d_viewer": true
+    }
+  }
+}

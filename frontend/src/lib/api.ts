@@ -1,3 +1,5 @@
+import { browserEngine } from './browserEngine'
+import { detectRuntimeMode, getApiBase, getRuntimeMode } from './runtime'
 import type {
   BenchmarkTemplate,
   ChatMessage,
@@ -13,7 +15,8 @@ import type {
 } from './types'
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
+  const fullUrl = `${getApiBase()}${url}`
+  const res = await fetch(fullUrl, {
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
@@ -40,7 +43,16 @@ export async function consumeSSE(
   onEvent: (event: string, data: Record<string, unknown>) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const res = await fetch(url, {
+  if (getRuntimeMode() === 'browser') {
+    const chatMatch = url.match(/^\/api\/projects\/([^/]+)\/chat$/)
+    if (chatMatch) {
+      await browserEngine.runBrowserChat(chatMatch[1], body as { message: string; provider_id?: string }, onEvent)
+      return
+    }
+    throw new Error('当前处于 GitHub Pages 纯静态浏览器模式。请先前往「引擎与工具链」连接本机或自建算力后端后再运行原生编译流水线。')
+  }
+
+  const res = await fetch(`${getApiBase()}${url}`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -87,96 +99,174 @@ export async function consumeSSE(
 }
 
 export const api = {
+  initMode: () => detectRuntimeMode(),
+
+  assetUrl: (projectId: string, relPath: string): string => {
+    const clean = relPath.replace(/^\/+/, '')
+    if (getRuntimeMode() === 'browser') {
+      return browserEngine.assetUrl(projectId, clean)
+    }
+    return `${getApiBase()}/api/projects/${projectId}/files/${clean}`
+  },
+
+  exportZipUrl: (projectId: string): string | null => {
+    if (getRuntimeMode() === 'browser') return null
+    return `${getApiBase()}/api/projects/${projectId}/export.zip`
+  },
+
   // Auth
-  me: () => requestJson<{ user: User }>('/api/auth/me'),
-  register: (payload: { email: string; username: string; display_name: string; password: string }) =>
-    requestJson<{ user: User; access_token: string }>('/api/auth/register', {
+  me: async (): Promise<{ user: User }> => {
+    await detectRuntimeMode()
+    if (getRuntimeMode() === 'browser') return browserEngine.me()
+    return requestJson<{ user: User }>('/api/auth/me')
+  },
+  quickDemoEnter: async (): Promise<{ user: User }> => {
+    await detectRuntimeMode()
+    return browserEngine.quickDemoEnter()
+  },
+  register: async (payload: { email: string; username: string; display_name: string; password: string }) => {
+    await detectRuntimeMode()
+    if (getRuntimeMode() === 'browser') return browserEngine.register(payload)
+    return requestJson<{ user: User; access_token: string }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(payload),
-    }),
-  login: (payload: { identifier: string; password: string }) =>
-    requestJson<{ user: User; access_token: string }>('/api/auth/login', {
+    })
+  },
+  login: async (payload: { identifier: string; password: string }) => {
+    await detectRuntimeMode()
+    if (getRuntimeMode() === 'browser') return browserEngine.login(payload)
+    return requestJson<{ user: User; access_token: string }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify(payload),
-    }),
-  logout: () => requestJson<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
-  startOpenRouterOAuth: () =>
-    requestJson<{ auth_url: string; callback_url: string; state: string }>(
+    })
+  },
+  logout: async () => {
+    if (getRuntimeMode() === 'browser') return browserEngine.logout()
+    return requestJson<{ ok: boolean }>('/api/auth/logout', { method: 'POST' })
+  },
+  startOpenRouterOAuth: async () => {
+    if (getRuntimeMode() === 'browser') return browserEngine.startOpenRouterOAuth()
+    return requestJson<{ auth_url: string; callback_url: string; state: string }>(
       `/api/auth/openrouter/start?frontend_origin=${encodeURIComponent(window.location.origin)}`,
       { method: 'POST' },
-    ),
+    )
+  },
+  completeBrowserOpenRouterOAuth: (code: string) => browserEngine.completeOpenRouterOAuth(code),
 
   // Providers
-  getPresets: () => requestJson<{ presets: Record<ProviderType, ProviderPreset>; roles: string[] }>('/api/providers/presets'),
-  listProviders: () => requestJson<{ providers: ProviderConfig[]; routes: RoleRouteMap }>('/api/providers'),
-  createProvider: (payload: {
+  getPresets: async () => {
+    if (getRuntimeMode() === 'browser') return browserEngine.getPresets()
+    return requestJson<{ presets: Record<ProviderType, ProviderPreset>; roles: string[] }>('/api/providers/presets')
+  },
+  listProviders: async () => {
+    if (getRuntimeMode() === 'browser') return browserEngine.listProviders()
+    return requestJson<{ providers: ProviderConfig[]; routes: RoleRouteMap }>('/api/providers')
+  },
+  createProvider: async (payload: {
     name: string
     provider_type: ProviderType
     base_url?: string
     api_key?: string
     default_model: string
     is_default?: boolean
-  }) =>
-    requestJson<{ provider: ProviderConfig }>('/api/providers', {
+  }) => {
+    if (getRuntimeMode() === 'browser') return browserEngine.createProvider(payload)
+    return requestJson<{ provider: ProviderConfig }>('/api/providers', {
       method: 'POST',
       body: JSON.stringify(payload),
-    }),
-  updateProvider: (id: string, payload: Record<string, unknown>) =>
-    requestJson<{ provider: ProviderConfig }>(`/api/providers/${id}`, {
+    })
+  },
+  updateProvider: async (id: string, payload: Record<string, unknown>) => {
+    if (getRuntimeMode() === 'browser') return browserEngine.updateProvider(id, payload)
+    return requestJson<{ provider: ProviderConfig }>(`/api/providers/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
-    }),
-  deleteProvider: (id: string) => requestJson<{ ok: boolean }>(`/api/providers/${id}`, { method: 'DELETE' }),
-  testProvider: (id: string) =>
-    requestJson<{ ok: boolean; latency_ms: number; detail: string; tested_at: string }>(`/api/providers/${id}/test`, {
+    })
+  },
+  deleteProvider: async (id: string) => {
+    if (getRuntimeMode() === 'browser') return browserEngine.deleteProvider(id)
+    return requestJson<{ ok: boolean }>(`/api/providers/${id}`, { method: 'DELETE' })
+  },
+  testProvider: async (id: string) => {
+    if (getRuntimeMode() === 'browser') return browserEngine.testProvider(id)
+    return requestJson<{ ok: boolean; latency_ms: number; detail: string; tested_at: string }>(`/api/providers/${id}/test`, {
       method: 'POST',
-    }),
-  discoverOllama: (baseUrl = 'http://127.0.0.1:11434') =>
-    requestJson<{ ok: boolean; models: string[]; base_url?: string; error?: string }>(
+    })
+  },
+  discoverOllama: async (baseUrl = 'http://127.0.0.1:11434') => {
+    if (getRuntimeMode() === 'browser') return browserEngine.discoverOllama(baseUrl)
+    return requestJson<{ ok: boolean; models: string[]; base_url?: string; error?: string }>(
       `/api/providers/ollama/models?base_url=${encodeURIComponent(baseUrl)}`,
-    ),
-  updateRoleRoutes: (routes: RoleRouteMap) =>
-    requestJson<{ ok: boolean }>('/api/providers/routes', {
+    )
+  },
+  updateRoleRoutes: async (routes: RoleRouteMap) => {
+    if (getRuntimeMode() === 'browser') return browserEngine.updateRoleRoutes(routes)
+    return requestJson<{ ok: boolean }>('/api/providers/routes', {
       method: 'PUT',
       body: JSON.stringify({ routes }),
-    }),
+    })
+  },
 
   // Projects
-  listTemplates: () => requestJson<{ templates: BenchmarkTemplate[] }>('/api/projects/templates'),
-  listProjects: () => requestJson<{ projects: ProjectRecord[] }>('/api/projects'),
-  createProject: (payload: { name: string; description: string; template_id: string }) =>
-    requestJson<{ project: ProjectRecord; telemetry: ProjectTelemetry }>('/api/projects', {
+  listTemplates: async () => {
+    if (getRuntimeMode() === 'browser') return browserEngine.listTemplates()
+    return requestJson<{ templates: BenchmarkTemplate[] }>('/api/projects/templates')
+  },
+  listProjects: async () => {
+    if (getRuntimeMode() === 'browser') return browserEngine.listProjects()
+    return requestJson<{ projects: ProjectRecord[] }>('/api/projects')
+  },
+  createProject: async (payload: { name: string; description: string; template_id: string }) => {
+    if (getRuntimeMode() === 'browser') return browserEngine.createProject(payload)
+    return requestJson<{ project: ProjectRecord; telemetry: ProjectTelemetry }>('/api/projects', {
       method: 'POST',
       body: JSON.stringify(payload),
-    }),
-  getProject: (id: string) =>
-    requestJson<{ project: ProjectRecord; telemetry: ProjectTelemetry; runs: PipelineRunRecord[] }>(
+    })
+  },
+  getProject: async (id: string) => {
+    if (getRuntimeMode() === 'browser') return browserEngine.getProject(id)
+    return requestJson<{ project: ProjectRecord; telemetry: ProjectTelemetry; runs: PipelineRunRecord[] }>(
       `/api/projects/${id}`,
-    ),
-  deleteProject: (id: string) => requestJson<{ ok: boolean }>(`/api/projects/${id}`, { method: 'DELETE' }),
-  listFiles: (id: string) =>
-    requestJson<{ files: { path: string; size: number; domain: string }[] }>(`/api/projects/${id}/files`),
+    )
+  },
+  deleteProject: async (id: string) => {
+    if (getRuntimeMode() === 'browser') return browserEngine.deleteProject(id)
+    return requestJson<{ ok: boolean }>(`/api/projects/${id}`, { method: 'DELETE' })
+  },
   readFileText: async (id: string, path: string): Promise<string> => {
-    const res = await fetch(`/api/projects/${id}/files/${path}`, { credentials: 'include' })
+    if (getRuntimeMode() === 'browser') return browserEngine.readFileText(id, path)
+    const res = await fetch(`${getApiBase()}/api/projects/${id}/files/${path}`, { credentials: 'include' })
     if (!res.ok) throw new Error(`Failed to read ${path} (${res.status})`)
     return res.text()
   },
-  saveBoardSpec: (id: string, content: string) =>
-    requestJson<{ ok: boolean; path: string }>(`/api/projects/${id}/spec`, {
+  saveBoardSpec: async (id: string, content: string) => {
+    if (getRuntimeMode() === 'browser') return browserEngine.saveBoardSpec(id, content)
+    return requestJson<{ ok: boolean; path: string }>(`/api/projects/${id}/spec`, {
       method: 'PUT',
       body: JSON.stringify({ content }),
-    }),
+    })
+  },
 
   // Chat
-  listMessages: (projectId: string) => requestJson<{ messages: ChatMessage[] }>(`/api/projects/${projectId}/messages`),
-  clearMessages: (projectId: string) =>
-    requestJson<{ ok: boolean }>(`/api/projects/${projectId}/messages`, { method: 'DELETE' }),
+  listMessages: async (projectId: string) => {
+    if (getRuntimeMode() === 'browser') return browserEngine.listMessages(projectId)
+    return requestJson<{ messages: ChatMessage[] }>(`/api/projects/${projectId}/messages`)
+  },
+  clearMessages: async (projectId: string) => {
+    if (getRuntimeMode() === 'browser') return browserEngine.clearMessages(projectId)
+    return requestJson<{ ok: boolean }>(`/api/projects/${projectId}/messages`, { method: 'DELETE' })
+  },
 
   // Ecosystem health
-  getHealth: () => requestJson<EcosystemHealth>('/api/system/health'),
-  toggleAtlas: (enabled: boolean) =>
-    requestJson<EcosystemHealth>('/api/system/atlas', {
+  getHealth: async () => {
+    if (getRuntimeMode() === 'browser') return browserEngine.getHealth()
+    return requestJson<EcosystemHealth>('/api/system/health')
+  },
+  toggleAtlas: async (enabled: boolean) => {
+    if (getRuntimeMode() === 'browser') return browserEngine.getHealth()
+    return requestJson<EcosystemHealth>('/api/system/atlas', {
       method: 'PUT',
       body: JSON.stringify({ enabled }),
-    }),
+    })
+  },
 }

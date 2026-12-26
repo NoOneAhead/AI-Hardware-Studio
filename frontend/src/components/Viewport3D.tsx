@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { Box, ExternalLink, Layers, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, Play, RefreshCw } from 'lucide-react'
+import { api } from '../lib/api'
 import type { ProjectTelemetry } from '../lib/types'
 
 interface Props {
@@ -92,12 +93,13 @@ export function Viewport3D({ projectId, telemetry, onRunMcad, runningPipeline }:
 
   const hasMcad = telemetry.viewers.mcad_3d
   const hasEda = telemetry.viewers.eda_3d
-  const activeSrc =
+  const rawSrc =
     source === 'mcad' && hasMcad
-      ? `/api/projects/${projectId}/files/mcad/viewer.html?v=${reloadNonce}`
+      ? api.assetUrl(projectId, 'mcad/viewer.html')
       : hasEda
-        ? `/api/projects/${projectId}/files/eda/pcb_3d.html?v=${reloadNonce}`
-        : null
+        ? api.assetUrl(projectId, 'eda/pcb_3d.html')
+        : ''
+  const activeSrc = rawSrc ? `${rawSrc}${rawSrc.includes('?') ? '&' : '?'}v=${reloadNonce}` : null
 
   return (
     <div

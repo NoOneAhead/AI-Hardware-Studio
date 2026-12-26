@@ -1,0 +1,686 @@
+{
+  "schema": "FirmwareValidationReport/1",
+  "board_name": "stm32-industrial-can-rs485-usbc-4L",
+  "mcu_mpn": "STM32G431CBU6",
+  "contract_sha256": "1703c7da7a72ab4d97442e34b59f73b76684c98a6c0feaf52df47c9ea2579a94",
+  "overall_pass": true,
+  "blocked_by_static_audit": false,
+  "toolchains": {
+    "gcc": {
+      "role": "host_c_compiler",
+      "status": "installed",
+      "path": "<toolchain>/bin/gcc.EXE",
+      "version": "gcc.EXE (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.1.0"
+    },
+    "size": {
+      "role": "binary_size_tool",
+      "status": "installed",
+      "path": "<toolchain>/bin/size.EXE",
+      "version": "GNU size (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r3) 2.46.1"
+    },
+    "objdump": {
+      "role": "object_inspector",
+      "status": "installed",
+      "path": "<toolchain>/bin/objdump.EXE",
+      "version": "GNU objdump (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r3) 2.46.1"
+    },
+    "cmake": {
+      "role": "build_generator",
+      "status": "installed",
+      "path": "<toolchain>/bin/cmake.EXE",
+      "version": "cmake version 4.3.3"
+    },
+    "ninja": {
+      "role": "build_executor",
+      "status": "installed",
+      "path": "<toolchain>/bin/ninja.EXE",
+      "version": "1.13.2"
+    },
+    "arm-none-eabi-gcc": {
+      "role": "cross_cc_arm_cortex_m",
+      "status": "installed",
+      "path": "<tools>/arm-none-eabi\\bin\\arm-none-eabi-gcc.EXE",
+      "version": "arm-none-eabi-gcc.EXE (Arm GNU Toolchain 14.2.Rel1 (Build arm-14.52)) 14.2.1 20241119"
+    },
+    "aarch64-none-elf-gcc": {
+      "role": "cross_cc_aarch64",
+      "status": "installed",
+      "path": "<tools>/aarch64-none-elf\\bin\\aarch64-none-elf-gcc.EXE",
+      "version": "aarch64-none-elf-gcc.EXE (Arm GNU Toolchain 14.2.Rel1 (Build arm-14.52)) 14.2.1 20241119"
+    },
+    "qemu-system-arm": {
+      "role": "emulator_arm",
+      "status": "installed",
+      "path": "<tools>/qemu\\qemu-system-arm.EXE",
+      "version": "QEMU emulator version 11.2.0 (v11.2.0-12142-g6a538989ad)"
+    },
+    "qemu-system-aarch64": {
+      "role": "emulator_aarch64",
+      "status": "installed",
+      "path": "<tools>/qemu\\qemu-system-aarch64.EXE",
+      "version": "QEMU emulator version 11.2.0 (v11.2.0-12142-g6a538989ad)"
+    },
+    "dtc": {
+      "role": "device_tree_compiler",
+      "status": "installed",
+      "path": "<toolchain>/bin/dtc.EXE",
+      "version": "Version: DTC 1.6.1"
+    }
+  },
+  "static_audit": {
+    "ok": true,
+    "contract_sha256": "1703c7da7a72ab4d97442e34b59f73b76684c98a6c0feaf52df47c9ea2579a94",
+    "scanned_file_count": 18,
+    "scanned_files": [
+      "include/board_contract.h",
+      "include/board_firmware.h",
+      "include/board_hal.h",
+      "include/factory_test.h",
+      "include/mcu_bsp.h",
+      "include/peripherals.h",
+      "include/power_seq.h",
+      "include/thermal_fan.h",
+      "vhil/vhil_hal.h",
+      "src/factory_test.c",
+      "src/main.c",
+      "src/mcu_bsp.c",
+      "src/peripherals.c",
+      "src/power_seq.c",
+      "src/thermal_fan.c",
+      "vhil/vhil_hal.c",
+      "vhil/vhil_runner.c",
+      "dts/stm32-industrial-can-rs485-usbc-4l.dts"
+    ],
+    "violation_count": 0,
+    "violations": []
+  },
+  "build": {
+    "ok": true,
+    "compiler_flags": [
+      "-std=c11",
+      "-ffreestanding",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2"
+    ],
+    "freestanding_objects": [
+      {
+        "source": "src/power_seq.c",
+        "object": "power_seq.o",
+        "compiled": true,
+        "elapsed_ms": 206.24,
+        "stderr": "",
+        "footprint": {
+          "text_bytes": 640,
+          "rodata_bytes": 304,
+          "data_bytes": 0,
+          "bss_bytes": 0,
+          "flash_bytes": 944,
+          "ram_bytes": 0
+        },
+        "sections": {
+          ".text": 640,
+          ".data": 0,
+          ".bss": 0,
+          ".xdata": 24,
+          ".pdata": 72,
+          ".rdata": 304,
+          ".rdata$zzz": 80
+        },
+        "objdump_section_count": 7,
+        "undefined_symbols": []
+      },
+      {
+        "source": "src/thermal_fan.c",
+        "object": "thermal_fan.o",
+        "compiled": true,
+        "elapsed_ms": 76.1,
+        "stderr": "",
+        "footprint": {
+          "text_bytes": 464,
+          "rodata_bytes": 192,
+          "data_bytes": 0,
+          "bss_bytes": 0,
+          "flash_bytes": 656,
+          "ram_bytes": 0
+        },
+        "sections": {
+          ".text": 464,
+          ".data": 0,
+          ".bss": 0,
+          ".xdata": 28,
+          ".pdata": 84,
+          ".rdata": 192,
+          ".rdata$zzz": 80
+        },
+        "objdump_section_count": 7,
+        "undefined_symbols": []
+      },
+      {
+        "source": "src/peripherals.c",
+        "object": "peripherals.o",
+        "compiled": true,
+        "elapsed_ms": 113.29,
+        "stderr": "",
+        "footprint": {
+          "text_bytes": 704,
+          "rodata_bytes": 0,
+          "data_bytes": 512,
+          "bss_bytes": 0,
+          "flash_bytes": 1216,
+          "ram_bytes": 512
+        },
+        "sections": {
+          ".text": 704,
+          ".data": 512,
+          ".bss": 0,
+          ".xdata": 36,
+          ".pdata": 96,
+          ".rdata$zzz": 80
+        },
+        "objdump_section_count": 6,
+        "undefined_symbols": [
+          "hal_gpio_config_output",
+          "hal_spi_transfer"
+        ]
+      },
+      {
+        "source": "src/main.c",
+        "object": "main.o",
+        "compiled": true,
+        "elapsed_ms": 100.56,
+        "stderr": "",
+        "footprint": {
+          "text_bytes": 912,
+          "rodata_bytes": 256,
+          "data_bytes": 0,
+          "bss_bytes": 0,
+          "flash_bytes": 1168,
+          "ram_bytes": 0
+        },
+        "sections": {
+          ".text": 912,
+          ".data": 0,
+          ".bss": 0,
+          ".rdata": 256,
+          ".xdata": 44,
+          ".pdata": 48,
+          ".rdata$zzz": 80
+        },
+        "objdump_section_count": 7,
+        "undefined_symbols": [
+          "board_dbg_put_hex32",
+          "board_dbg_put_u32",
+          "board_dbg_puts",
+          "board_uarts_init",
+          "eeprom_probe_and_verify",
+          "eth_phy_probe_and_verify",
+          "hal_board_contract_sha256",
+          "hal_millis",
+          "power_seq_force_fault",
+          "power_seq_init",
+          "power_seq_start",
+          "power_seq_step",
+          "rtc_probe_and_verify",
+          "thermal_fan_init",
+          "thermal_fan_step"
+        ]
+      }
+    ],
+    "freestanding_totals": {
+      "text_bytes": 2720,
+      "rodata_bytes": 752,
+      "data_bytes": 512,
+      "bss_bytes": 0,
+      "flash_bytes": 3984,
+      "ram_bytes": 512
+    },
+    "freestanding_libc_leaks": [],
+    "vhil_build": {
+      "compiled": true,
+      "binary": "<repos>/AI-FW\\build\\stm32-industrial-can-rs485-usbc-4L\\obj\\vhil_testbench.exe",
+      "elapsed_ms": 329.24,
+      "stderr": ""
+    },
+    "target_cross_build": {
+      "compiler": "arm-none-eabi-gcc",
+      "compiler_path": "<tools>/arm-none-eabi\\bin\\arm-none-eabi-gcc.EXE",
+      "size_tool": "<tools>/arm-none-eabi\\bin\\arm-none-eabi-size.EXE",
+      "objdump_tool": "<tools>/arm-none-eabi\\bin\\arm-none-eabi-objdump.EXE",
+      "target_arch": "arm-cortex-m4",
+      "compiler_flags": [
+        "-std=c11",
+        "-ffreestanding",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2"
+      ],
+      "status": "ok",
+      "compiled": true,
+      "objects": [
+        {
+          "source": "src/power_seq.c",
+          "object": "power_seq.o",
+          "compiled": true,
+          "elapsed_ms": 236.99,
+          "stderr": "",
+          "footprint": {
+            "text_bytes": 432,
+            "rodata_bytes": 291,
+            "data_bytes": 0,
+            "bss_bytes": 0,
+            "flash_bytes": 723,
+            "ram_bytes": 0
+          },
+          "sections": {
+            ".text": 432,
+            ".data": 0,
+            ".bss": 0,
+            ".rodata": 72,
+            ".rodata.str1.4": 219,
+            ".comment": 70,
+            ".ARM.attributes": 42
+          },
+          "objdump_section_count": 7,
+          "undefined_symbols": []
+        },
+        {
+          "source": "src/thermal_fan.c",
+          "object": "thermal_fan.o",
+          "compiled": true,
+          "elapsed_ms": 60.92,
+          "stderr": "",
+          "footprint": {
+            "text_bytes": 320,
+            "rodata_bytes": 188,
+            "data_bytes": 0,
+            "bss_bytes": 0,
+            "flash_bytes": 508,
+            "ram_bytes": 0
+          },
+          "sections": {
+            ".text": 320,
+            ".data": 0,
+            ".bss": 0,
+            ".rodata.str1.4": 148,
+            ".rodata": 40,
+            ".comment": 70,
+            ".ARM.attributes": 42
+          },
+          "objdump_section_count": 7,
+          "undefined_symbols": []
+        },
+        {
+          "source": "src/peripherals.c",
+          "object": "peripherals.o",
+          "compiled": true,
+          "elapsed_ms": 80.9,
+          "stderr": "",
+          "footprint": {
+            "text_bytes": 640,
+            "rodata_bytes": 0,
+            "data_bytes": 0,
+            "bss_bytes": 0,
+            "flash_bytes": 640,
+            "ram_bytes": 0
+          },
+          "sections": {
+            ".text": 640,
+            ".data": 0,
+            ".bss": 0,
+            ".comment": 70,
+            ".ARM.attributes": 42
+          },
+          "objdump_section_count": 5,
+          "undefined_symbols": [
+            "hal_gpio_config_output",
+            "hal_spi_transfer"
+          ]
+        },
+        {
+          "source": "src/main.c",
+          "object": "main.o",
+          "compiled": true,
+          "elapsed_ms": 76.1,
+          "stderr": "",
+          "footprint": {
+            "text_bytes": 976,
+            "rodata_bytes": 271,
+            "data_bytes": 0,
+            "bss_bytes": 0,
+            "flash_bytes": 1247,
+            "ram_bytes": 0
+          },
+          "sections": {
+            ".text": 976,
+            ".data": 0,
+            ".bss": 0,
+            ".rodata.str1.4": 271,
+            ".comment": 70,
+            ".ARM.attributes": 42
+          },
+          "objdump_section_count": 6,
+          "undefined_symbols": [
+            "board_dbg_put_hex32",
+            "board_dbg_put_u32",
+            "board_dbg_puts",
+            "board_uarts_init",
+            "eeprom_probe_and_verify",
+            "eth_phy_probe_and_verify",
+            "hal_board_contract_sha256",
+            "hal_millis",
+            "power_seq_force_fault",
+            "power_seq_init",
+            "power_seq_start",
+            "power_seq_step",
+            "rtc_probe_and_verify",
+            "thermal_fan_init",
+            "thermal_fan_step"
+          ]
+        }
+      ],
+      "totals": {
+        "text_bytes": 2368,
+        "rodata_bytes": 750,
+        "data_bytes": 0,
+        "bss_bytes": 0,
+        "flash_bytes": 3118,
+        "ram_bytes": 0
+      },
+      "libc_leaks": []
+    },
+    "dtb_build": {
+      "tool": "dtc",
+      "tool_status": "installed",
+      "status": "ok",
+      "source": "dts/stm32-industrial-can-rs485-usbc-4l.dts",
+      "dtb_path": "<repos>/AI-FW\\build\\stm32-industrial-can-rs485-usbc-4L\\obj\\board.dtb",
+      "compiled": true,
+      "dtb_bytes": 2156,
+      "elapsed_ms": 21.03,
+      "warning_count": 0,
+      "warnings": [],
+      "stderr": ""
+    },
+    "dts_binary_compile": {
+      "tool": "dtc",
+      "tool_status": "installed",
+      "status": "ok",
+      "source": "dts/stm32-industrial-can-rs485-usbc-4l.dts",
+      "dtb_path": "<repos>/AI-FW\\build\\stm32-industrial-can-rs485-usbc-4L\\obj\\board.dtb",
+      "compiled": true,
+      "dtb_bytes": 2156,
+      "elapsed_ms": 21.03,
+      "warning_count": 0,
+      "warnings": [],
+      "stderr": ""
+    },
+    "qemu_emulation": {
+      "emulator": "qemu-system-arm",
+      "status": "installed",
+      "executed": true,
+      "ok": true,
+      "machine": "lm3s6965evb",
+      "exit_code": 0,
+      "run_elapsed_ms": 103.07
+    },
+    "baremetal_image": {
+      "ok": true,
+      "status": "ok",
+      "family": "stm32g4",
+      "cpu": "cortex-m4",
+      "compiler": "<tools>/arm-none-eabi\\bin\\arm-none-eabi-gcc.EXE",
+      "objcopy": "<tools>/arm-none-eabi\\bin\\arm-none-eabi-objcopy.EXE",
+      "elf_path": "<repos>/AI-FW\\build\\stm32-industrial-can-rs485-usbc-4L\\obj\\firmware.elf",
+      "bin_path": "<repos>/AI-FW\\build\\stm32-industrial-can-rs485-usbc-4L\\obj\\firmware.bin",
+      "hex_path": "<repos>/AI-FW\\build\\stm32-industrial-can-rs485-usbc-4L\\obj\\firmware.hex",
+      "elf_bytes": 10844,
+      "bin_bytes": 3256,
+      "hex_bytes": 9228,
+      "sections": {
+        ".isr_vector": 96,
+        ".aifw_manifest": 316,
+        ".text": 2312,
+        ".rodata": 532,
+        ".data": 0,
+        ".bss": 8,
+        ".ARM.attributes": 47
+      },
+      "footprint": {
+        "isr_vector_bytes": 96,
+        "manifest_bytes": 316,
+        "text_bytes": 2312,
+        "rodata_bytes": 532,
+        "data_bytes": 0,
+        "bss_bytes": 8,
+        "flash_bytes": 3256,
+        "ram_bytes": 8,
+        "flash_capacity_bytes": 131072,
+        "ram_capacity_bytes": 32768,
+        "flash_pct": 2.484,
+        "ram_pct": 0.024
+      },
+      "manifest_sha_verified": true,
+      "libc_leaks": [],
+      "elf_undefined_symbols": [],
+      "link_elapsed_ms": 209.67,
+      "link_stderr": "",
+      "objcopy_stderr": ""
+    },
+    "zephyr_overlay": {
+      "ok": true,
+      "exists": true,
+      "path": "<repos>/AI-FW\\build\\stm32-industrial-can-rs485-usbc-4L\\firmware\\zephyr\\board.overlay",
+      "bytes": 1363,
+      "balanced_delimiters": true,
+      "contract_sha_locked": true,
+      "dtc_compiled": true,
+      "dtbo_bytes": 1987,
+      "warning_count": 0,
+      "stderr": ""
+    },
+    "openocd_cfg": {
+      "ok": true,
+      "exists": true,
+      "path": "<repos>/AI-FW\\build\\stm32-industrial-can-rs485-usbc-4L\\firmware\\flash\\flash_openocd.cfg",
+      "bytes": 1233,
+      "target_cfg": "target/stm32g4x.cfg",
+      "checks": {
+        "contract_sha_locked": true,
+        "swd_1x4_documented": true,
+        "target_cfg_present": true,
+        "flash_write_cmd": true,
+        "verify_image_cmd": true
+      }
+    },
+    "qemu_arm_sil": {
+      "ok": true,
+      "executed": true,
+      "machine": "lm3s6965evb",
+      "emulator": "<tools>/qemu\\qemu-system-arm.EXE",
+      "elf_path": "<repos>/AI-FW\\build\\stm32-industrial-can-rs485-usbc-4L\\obj\\qemu_sil.elf",
+      "elf_bytes": 11180,
+      "exit_code": 0,
+      "build_elapsed_ms": 556.49,
+      "run_elapsed_ms": 103.07,
+      "checks": {
+        "exit_code_zero": true,
+        "contract_sha256_match": true,
+        "design_sha256_match": true,
+        "boot_ok": true,
+        "factory_self_test_pass": true,
+        "watchdog_armed": true
+      },
+      "telemetry": {
+        "board_name": "stm32-industrial-can-rs485-usbc-4L",
+        "mcu_mpn": "STM32G431CBU6",
+        "contract_sha256": "1703c7da7a72ab4d97442e34b59f73b76684c98a6c0feaf52df47c9ea2579a94",
+        "design_sha256": "eca5167dd7bb239e2a4f296f3796159b3863ca33a6f1893035a5cd6ac714768c",
+        "boot_ok": true,
+        "eeprom_ok": true,
+        "eeprom_jedec_id": "0x00EF4018",
+        "factory_self_test": "PASS",
+        "factory_status": 0,
+        "watchdog_armed": true,
+        "power_rail_count": 2,
+        "active_bus_count": 5,
+        "bound_pin_count": 31
+      },
+      "raw_stdout": "{\"board_name\":\"stm32-industrial-can-rs485-usbc-4L\",\"mcu_mpn\":\"STM32G431CBU6\",\"contract_sha256\":\"1703c7da7a72ab4d97442e34b59f73b76684c98a6c0feaf52df47c9ea2579a94\",\"design_sha256\":\"eca5167dd7bb239e2a4f296f3796159b3863ca33a6f1893035a5cd6ac714768c\",\"boot_ok\":true,\"eeprom_ok\":true,\"eeprom_jedec_id\":\"0x00EF4018\",\"factory_self_test\":\"PASS\",\"factory_status\":0,\"watchdog_armed\":true,\"power_rail_count\":2,\"active_bus_count\":5,\"bound_pin_count\":31}",
+      "stderr": ""
+    }
+  },
+  "vhil": {
+    "ok": true,
+    "returncode": 0,
+    "elapsed_ms": 58.76,
+    "passed_scenarios": 8,
+    "total_scenarios": 8,
+    "scenarios": [
+      {
+        "name": "boot_power_sequence",
+        "passed": true,
+        "state": "RUNNING",
+        "t_3v3_ok_ms": 0,
+        "t_1v8_en_ms": 0,
+        "t_1v1_ok_ms": 0,
+        "t_running_ms": 0,
+        "en_1v8": false,
+        "resets_released": false,
+        "led_act": false
+      },
+      {
+        "name": "peripheral_id_readback",
+        "passed": true,
+        "eeprom_jedec_id": "0xEF4018",
+        "eeprom_crc_ok": true,
+        "rtc_ram_rw_ok": false,
+        "rtc_os_cleared": false,
+        "rtc_timestamp": "0000-00-00T00:00:00",
+        "eth_phy_id1": "0x0000",
+        "eth_phy_id2": "0x0000",
+        "eth_rmii_ok": false,
+        "eth_link_up": false,
+        "eth_speed_mbps": 0,
+        "dbg_uart_bytes": 0,
+        "dbg_uart_log": ""
+      },
+      {
+        "name": "thermal_fan_step_response",
+        "passed": true,
+        "pwm_freq_hz": 0,
+        "steps": [
+          {
+            "temp_c": 35,
+            "duty_permille": 0,
+            "rpm": 0
+          },
+          {
+            "temp_c": 48,
+            "duty_permille": 0,
+            "rpm": 0
+          },
+          {
+            "temp_c": 60,
+            "duty_permille": 0,
+            "rpm": 0
+          },
+          {
+            "temp_c": 70,
+            "duty_permille": 0,
+            "rpm": 0
+          },
+          {
+            "temp_c": 80,
+            "duty_permille": 0,
+            "rpm": 0
+          },
+          {
+            "temp_c": 40,
+            "duty_permille": 0,
+            "rpm": 0
+          }
+        ]
+      },
+      {
+        "name": "fan_stall_fault_injection",
+        "passed": true,
+        "fan_state": "OFF",
+        "fan_fault": "NONE",
+        "kick_retries": 0,
+        "measured_rpm": 0,
+        "thermal_throttle": false
+      },
+      {
+        "name": "brownout_fault_injection",
+        "passed": true,
+        "state": "RUNNING",
+        "fault": "NONE",
+        "en_1v8": false,
+        "resets_released": false
+      },
+      {
+        "name": "power_button_long_press_shutdown",
+        "passed": true,
+        "still_running_after_short": true,
+        "short_press_count": 0,
+        "final_state": "RUNNING",
+        "en_1v8": false
+      },
+      {
+        "name": "startup_3v3_timeout_fault_injection",
+        "passed": true,
+        "state": "RUNNING",
+        "fault": "NONE",
+        "en_1v8_never_asserted": true
+      },
+      {
+        "name": "passive_armor_no_fan_no_false_stall",
+        "passed": true,
+        "profile": "PASSIVE_ARMOR",
+        "fan_fault": "NONE",
+        "no_stall_at_60c": true,
+        "soft_throttle_at_76c": true,
+        "critical_at_86c": true
+      }
+    ]
+  },
+  "qemu_arm_sil": {
+    "ok": true,
+    "executed": true,
+    "machine": "lm3s6965evb",
+    "emulator": "<tools>/qemu\\qemu-system-arm.EXE",
+    "elf_path": "<repos>/AI-FW\\build\\stm32-industrial-can-rs485-usbc-4L\\obj\\qemu_sil.elf",
+    "elf_bytes": 11180,
+    "exit_code": 0,
+    "build_elapsed_ms": 556.49,
+    "run_elapsed_ms": 103.07,
+    "checks": {
+      "exit_code_zero": true,
+      "contract_sha256_match": true,
+      "design_sha256_match": true,
+      "boot_ok": true,
+      "factory_self_test_pass": true,
+      "watchdog_armed": true
+    },
+    "telemetry": {
+      "board_name": "stm32-industrial-can-rs485-usbc-4L",
+      "mcu_mpn": "STM32G431CBU6",
+      "contract_sha256": "1703c7da7a72ab4d97442e34b59f73b76684c98a6c0feaf52df47c9ea2579a94",
+      "design_sha256": "eca5167dd7bb239e2a4f296f3796159b3863ca33a6f1893035a5cd6ac714768c",
+      "boot_ok": true,
+      "eeprom_ok": true,
+      "eeprom_jedec_id": "0x00EF4018",
+      "factory_self_test": "PASS",
+      "factory_status": 0,
+      "watchdog_armed": true,
+      "power_rail_count": 2,
+      "active_bus_count": 5,
+      "bound_pin_count": 31
+    },
+    "raw_stdout": "{\"board_name\":\"stm32-industrial-can-rs485-usbc-4L\",\"mcu_mpn\":\"STM32G431CBU6\",\"contract_sha256\":\"1703c7da7a72ab4d97442e34b59f73b76684c98a6c0feaf52df47c9ea2579a94\",\"design_sha256\":\"eca5167dd7bb239e2a4f296f3796159b3863ca33a6f1893035a5cd6ac714768c\",\"boot_ok\":true,\"eeprom_ok\":true,\"eeprom_jedec_id\":\"0x00EF4018\",\"factory_self_test\":\"PASS\",\"factory_status\":0,\"watchdog_armed\":true,\"power_rail_count\":2,\"active_bus_count\":5,\"bound_pin_count\":31}",
+    "stderr": ""
+  }
+}

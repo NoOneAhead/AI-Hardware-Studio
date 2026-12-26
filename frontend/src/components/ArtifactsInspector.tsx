@@ -272,15 +272,15 @@ export function ArtifactsInspector({ projectId, telemetry, mode, onSpecSaved }: 
     const options: { label: string; url: string; dxf?: string }[] = [
       ...telemetry.viewers.drawings.map((d) => ({
         label: `${d.process.toUpperCase()} 2D 工程公差图`,
-        url: `/api/projects/${projectId}/files/${d.svg}`,
-        dxf: `/api/projects/${projectId}/files/${d.dxf}`,
+        url: api.assetUrl(projectId, d.svg),
+        dxf: api.exportZipUrl(projectId) ? api.assetUrl(projectId, d.dxf) : undefined,
       })),
       ...(telemetry.viewers.eda_assembly_svg
-        ? [{ label: 'PCB 顶层装配图 (assembly.svg)', url: `/api/projects/${projectId}/files/eda/assembly.svg` }]
+        ? [{ label: 'PCB 顶层装配图 (assembly.svg)', url: api.assetUrl(projectId, 'eda/assembly.svg') }]
         : []),
       ...telemetry.viewers.schematic_pages.map((pg, idx) => ({
         label: `原理图第 ${idx + 1} 页 (${pg})`,
-        url: `/api/projects/${projectId}/files/eda/${pg}`,
+        url: api.assetUrl(projectId, `eda/${pg}`),
       })),
     ]
     const current = options[selectedDrawing] || options[0]

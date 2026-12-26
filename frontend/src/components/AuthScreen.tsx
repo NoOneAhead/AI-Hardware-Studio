@@ -5,7 +5,7 @@ import { useTheme } from '../contexts/ThemeContext'
 import { Logo } from './Logo'
 
 export function AuthScreen() {
-  const { login, register } = useAuth()
+  const { login, register, quickDemoEnter, runtimeMode } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const [mode, setMode] = useState<'register' | 'login'>('register')
   const [email, setEmail] = useState('')
@@ -73,7 +73,11 @@ export function AuthScreen() {
         <div className="my-12 max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs text-[var(--text-secondary)] mb-6">
             <Sparkles className="w-3.5 h-3.5 text-sky-400" />
-            <span>统一调度 AI-EDA · AI-MCAD · AI-FW 三大实证引擎</span>
+            <span>
+              {runtimeMode === 'browser'
+                ? 'GitHub Pages 公网直达版 · 双标杆 3D/2D/BOM + 浏览器直连 OpenRouter/API'
+                : '全栈算力模式 · 统一调度 AI-EDA · AI-MCAD · AI-FW 三大实证引擎'}
+            </span>
           </div>
 
           <h1 className="font-display text-3xl lg:text-5xl font-semibold tracking-tight leading-[1.12] mb-5">
@@ -268,6 +272,30 @@ export function AuthScreen() {
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
+
+          {runtimeMode === 'browser' && (
+            <div className="mt-4 pt-4 border-t border-[var(--border-hairline)] space-y-2">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={async () => {
+                  setSubmitting(true)
+                  try {
+                    await quickDemoEnter()
+                  } finally {
+                    setSubmitting(false)
+                  }
+                }}
+                className="w-full btn-ghost rounded-xl py-2.5 px-4 text-xs font-medium flex items-center justify-center gap-2 cursor-pointer hover:border-sky-500/40"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+                <span>免注册 · 一键体验双标杆公开工作台（STM32 4L + RPi5 8L）</span>
+              </button>
+              <p className="text-[11px] text-center text-[var(--text-muted)]">
+                公网版所有配置与 API Key 仅保存在你的浏览器本地；如需本机/云端编译可在工作台内连接算力后端。
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -1,0 +1,2142 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI-EDA · 3D PBR PCB 现场</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#e7eff6;background:#0d131a;font:13px/1.48 "Segoe UI","Microsoft YaHei",sans-serif;display:grid;grid-template-rows:auto 1fr auto;height:100dvh;overflow:hidden}
+header,footer,nav,.row{display:flex;align-items:center;gap:9px}
+header,footer{padding:11px 20px;background:#121b24;border-bottom:1px solid #253442;z-index:3}
+strong{font-size:18px;letter-spacing:.9px}
+header i{width:18px;height:22px;border:4.5px solid #45dec0;border-top:0;transform:skew(-16deg);display:block}
+button,select,.btn{font:inherit;color:inherit;background:#182531;border:1px solid #2f4252;border-radius:7px;padding:6px 11px;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+button:hover,.btn:hover,button.on{border-color:#48dbbf;color:#66ebd2}
+button.on{background:#163838}
+button.main{background:#47d7ba;color:#082724;font-weight:600;border:none}
+button.main:hover{background:#5ee6cb;color:#051e1c}
+small,.muted{color:#8fa4b7;font-size:12px}
+#status{margin-left:auto;color:#6ee0c7;font-weight:500}
+main{display:flex;min-height:0}
+article{position:relative;flex:1;min-width:0;background:radial-gradient(ellipse at 50% 44%,#223242 0%,#121b26 56%,#0a1017 100%);overflow:hidden}
+#view,#hud{position:absolute;inset:0;width:100%;height:100%;display:block}
+#view{cursor:grab;touch-action:none}
+#view:active{cursor:grabbing}
+#hud{pointer-events:none}
+nav{position:absolute;top:14px;left:18px;flex-wrap:wrap;gap:6px;z-index:2}
+nav button{background:#121e29cc;backdrop-filter:blur(6px)}
+aside{width:278px;overflow:auto;padding:16px 18px;background:#121c26;border-left:1px solid #253543;z-index:2}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:#8bb3c9;margin:0 0 8px}
+section{border-top:1px solid #263645;margin-top:14px;padding-top:13px}
+label{display:flex;align-items:center;gap:7px;margin-bottom:7px;cursor:pointer}
+select{width:100%}
+input{accent-color:#49ddbd;min-width:0}
+input[type=range]{flex:1}
+#info,#diff,#hint{overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.72}
+#diff{color:#ffc584}
+#phase{font-size:20px;color:#73edd3;font-weight:600;margin-top:2px}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#stats small{background:#16222e;border:1px solid #233342;border-radius:7px;padding:7px 9px}
+#stats b{display:block;font:600 19px/1.35 Consolas,monospace;color:#e6f2fa}
+#help{position:absolute;bottom:12px;left:18px;pointer-events:none;color:#93a9bc;font-size:12px;text-shadow:0 1px 4px #000}
+#badge{position:absolute;top:14px;right:18px;pointer-events:none;font:600 11px/1 Consolas,monospace;color:#79d8c4;background:#101c26cc;border:1px solid #2a4654;padding:6px 9px;border-radius:6px;letter-spacing:.6px}
+footer{border-top:1px solid #273746;border-bottom:0}
+#counter{font:12px Consolas,monospace;color:#acc1d1;min-width:56px;text-align:center}
+#empty{position:absolute;top:44%;width:100%;text-align:center;pointer-events:none;font-size:18px}
+#empty small{display:block;margin-top:8px}
+#speed{width:auto}#live{white-space:nowrap}
+@media(max-width:760px){aside{width:190px;padding:10px}header,footer{padding:8px;gap:5px;flex-wrap:wrap}button,.btn,select{font-size:12px;padding:5px 7px}#help,#badge,header small{display:none}nav{left:8px;top:8px}#phase{font-size:16px}#stats b{font-size:16px}#timeline{min-width:84px}}
+</style>
+<header><i></i><strong>AI-EDA</strong><small>商业级 WebGL PBR · 3D PCB 检视器</small><span id="status">本地模式</span>
+<label class="btn" style="margin:0">打开设计<input id="file" type="file" accept=".json" multiple hidden></label>
+<button id="live">● 跟随实时</button></header>
+<main><article>
+<canvas id="view"></canvas>
+<canvas id="hud"></canvas>
+<nav>
+<button id="assembly">成品</button>
+<button id="iso">立体</button>
+<button id="top">正面</button>
+<button id="back">背面</button>
+<button id="explode">分层展开</button>
+<button id="reset">适配</button>
+</nav>
+<div id="badge">WebGL PBR · ENIG</div>
+<div id="empty">等待设计数据<small>拖入 design.json 或启动已启用预览的内核</small></div>
+<div id="help">左键拖动旋转　右键/Shift平移　滚轮缩放　点击器件查资料　双击复位</div>
+</article>
+<aside>
+<small id="mode">实时观察</small>
+<div id="phase">就绪</div>
+<div id="hint" class="muted"></div>
+<div id="stats"></div>
+<section><h2>外观与结构</h2>
+<label><select id="theme" aria-label="阻焊配色">
+<option value="black">阻焊：哑光黑沉金 (Matte Black ENIG)</option>
+<option value="green">阻焊：经典工业绿 (Emerald Green ENIG)</option>
+<option value="blue" selected>阻焊：深海工业蓝 (Royal Blue ENIG)</option>
+<option value="red">阻焊：竞技暗红 (Crimson Red ENIG)</option>
+</select></label>
+<label><input id="parts" type="checkbox" checked>3D 器件模型</label>
+<label><input id="heatsink" type="checkbox" checked>BGA 铝合金散热片</label>
+<label><input id="bracket" type="checkbox" checked>PCIe 拉丝金属挡板</label>
+<label><input id="silkToggle" type="checkbox" checked>丝印与器件框</label>
+<label><input id="tags" type="checkbox">位号浮标</label>
+<label><input id="changes" type="checkbox">高亮变化</label>
+<label><input id="xray" type="checkbox">透视内部走线</label>
+<label id="heatRow" hidden><input id="heat" type="checkbox">热场/热点叠加</label>
+<label>层间距<input id="spread" type="range" min="0" max="10" value="0"></label>
+<label><select id="layer"><option value="0">所有层</option></select></label>
+<select id="net"><option value="">所有网络</option></select>
+</section>
+<section><h2>修订差异</h2><div id="diff">—</div></section>
+<section id="thermalBox" hidden><h2>热分析摘要</h2><div id="thermalInfo" class="muted"></div></section>
+<section id="access" hidden><h2>板上接点</h2><button id="socket" hidden></button> <button id="contact" hidden></button></section>
+<section><h2>器件资料</h2><div id="info" class="muted">点击板上器件</div></section>
+<section class="muted">铜皮/金手指/开槽按真实 design.json 几何绘制；3D 封装、散热片与挡板为程序化视觉模型，不替代厂商 STEP 机械签核。</section>
+</aside></main>
+<footer>
+<button id="play" class="main">▶ 播放</button>
+<button id="prev">◀</button>
+<button id="next">▶</button>
+<input id="timeline" type="range" min="0" max="0" value="0" aria-label="时间轴">
+<span id="counter">0 / 0</span>
+<select id="speed"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select>
+<button id="history">全部记录</button>
+<button id="versions">仅修订</button>
+<button id="demo">成板演示</button>
+</footer>
+<script id="embedded" type="application/json">[{"board":{"budget":100000,"copper":[35,18,18,35],"dielectric":[110,1274,110],"diff_pairs":[{"gap_um":124,"max_skew_um":600,"nets":["USB_MCU_DP","USB_MCU_DM"],"target_ohm":90.0,"width_um":126},{"gap_um":500,"max_skew_um":800,"nets":["CAN_H","CAN_L"],"target_ohm":120.0,"width_um":100},{"gap_um":500,"max_skew_um":800,"nets":["RS485_A","RS485_B"],"target_ohm":120.0,"width_um":100}],"gap":100,"grid":100,"ground":"GND","line":100,"locked":[],"max_height":null,"min_finished_um":250,"npth":[[[4500,4500],3200],[[75500,4500],3200],[[4500,51500],3200],[[75500,51500],3200]],"overhang":{"J_BUS":["left",2150],"J_DAQ":["right",2350],"J_USBC":["left",1450]},"pairs":[],"parts":[{"at":[63843,26750],"bind":{"1":"AIN0_FILT","2":"GND"},"bottom":false,"id":"C_AIN0","mpn":"C0603C104K5RACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C104K5RACTU SHA256 e905d43db0173c67937389a22b605851a9ae9af10a35fa83fd914277e6aeb42d"},"tolerance":50},"rot":0},{"at":[63843,28572],"bind":{"1":"AIN1_FILT","2":"GND"},"bottom":false,"id":"C_AIN1","mpn":"C0603C104K5RACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C104K5RACTU SHA256 e905d43db0173c67937389a22b605851a9ae9af10a35fa83fd914277e6aeb42d"},"tolerance":50},"rot":0},{"at":[60575,28572],"bind":{"1":"AIN2_FILT","2":"GND"},"bottom":false,"id":"C_AIN2","mpn":"C0603C104K5RACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C104K5RACTU SHA256 e905d43db0173c67937389a22b605851a9ae9af10a35fa83fd914277e6aeb42d"},"tolerance":50},"rot":180},{"at":[23200,34778],"bind":{"1":"V3V3","2":"GND"},"bottom":false,"id":"C_CAN","mpn":"C0603C104K5RACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C104K5RACTU SHA256 e905d43db0173c67937389a22b605851a9ae9af10a35fa83fd914277e6aeb42d"},"tolerance":50},"rot":180},{"at":[51926,40250],"bind":{"1":"V3V3","2":"GND"},"bottom":false,"id":"C_FLASH","mpn":"C0603C104K5RACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C104K5RACTU SHA256 e905d43db0173c67937389a22b605851a9ae9af10a35fa83fd914277e6aeb42d"},"tolerance":50},"rot":0},{"at":[55274,19967],"bind":{"1":"HSE_IN","2":"GND"},"bottom":false,"id":"C_HSE1","mpn":"C0603C220J5GACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C220J5GACTU SHA256 906a3f3a40644d2dfcf4e76e3f5724491517782478c2a25b319fca3274a6a3dd"},"tolerance":50},"rot":0},{"at":[55274,18145],"bind":{"1":"HSE_OUT","2":"GND"},"bottom":false,"id":"C_HSE2","mpn":"C0603C220J5GACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C220J5GACTU SHA256 906a3f3a40644d2dfcf4e76e3f5724491517782478c2a25b319fca3274a6a3dd"},"tolerance":50},"rot":0},{"at":[17633,26149],"bind":{"1":"V5V_USB","2":"GND"},"bottom":false,"id":"C_LDO_BULK","mpn":"C0805C106K4PACTU","package":{"body":[3026,1492],"court":200,"height":1250,"kind":"C0805","lands":{"1":{"mask":[1066,1432],"paste":[966,1332],"paste_offsets":null,"rect":true,"size":[966,1332],"smd":false},"2":{"mask":[1066,1432],"paste":[966,1332],"paste_offsets":null,"rect":true,"size":[966,1332],"smd":false}},"sites":[["1","A","passive",[-950,0],"1"],["2","B","passive",[950,0],"2"]],"source":{"ref":"catalog:C0805C106K4PACTU SHA256 91afc388686365c398aaeb2c62f391f93efc486e38fb25e9fcf11ff524eb41ae"},"tolerance":50},"rot":90},{"at":[19690,25125],"bind":{"1":"V5V_USB","2":"GND"},"bottom":false,"id":"C_LDO_IN","mpn":"C0603C104K5RACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C104K5RACTU SHA256 e905d43db0173c67937389a22b605851a9ae9af10a35fa83fd914277e6aeb42d"},"tolerance":50},"rot":90},{"at":[22040,25613],"bind":{"1":"V3V3","2":"GND"},"bottom":false,"id":"C_LDO_OUT","mpn":"C0805C106K4PACTU","package":{"body":[3026,1492],"court":200,"height":1250,"kind":"C0805","lands":{"1":{"mask":[1066,1432],"paste":[966,1332],"paste_offsets":null,"rect":true,"size":[966,1332],"smd":false},"2":{"mask":[1066,1432],"paste":[966,1332],"paste_offsets":null,"rect":true,"size":[966,1332],"smd":false}},"sites":[["1","A","passive",[-950,0],"1"],["2","B","passive",[950,0],"2"]],"source":{"ref":"catalog:C0805C106K4PACTU SHA256 91afc388686365c398aaeb2c62f391f93efc486e38fb25e9fcf11ff524eb41ae"},"tolerance":50},"rot":90},{"at":[40475,32022],"bind":{"1":"V3V3","2":"GND"},"bottom":false,"id":"C_MCU_1","mpn":"C0603C104K5RACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C104K5RACTU SHA256 e905d43db0173c67937389a22b605851a9ae9af10a35fa83fd914277e6aeb42d"},"tolerance":50},"rot":180},{"at":[38778,24825],"bind":{"1":"V3V3","2":"GND"},"bottom":false,"id":"C_MCU_2","mpn":"C0603C104K5RACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C104K5RACTU SHA256 e905d43db0173c67937389a22b605851a9ae9af10a35fa83fd914277e6aeb42d"},"tolerance":50},"rot":90},{"at":[45975,21578],"bind":{"1":"V3V3","2":"GND"},"bottom":false,"id":"C_MCU_3","mpn":"C0603C104K5RACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C104K5RACTU SHA256 e905d43db0173c67937389a22b605851a9ae9af10a35fa83fd914277e6aeb42d"},"tolerance":50},"rot":180},{"at":[43525,32022],"bind":{"1":"V3V3","2":"GND"},"bottom":false,"id":"C_MCU_A","mpn":"C0603C104K5RACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C104K5RACTU SHA256 e905d43db0173c67937389a22b605851a9ae9af10a35fa83fd914277e6aeb42d"},"tolerance":50},"rot":0},{"at":[49222,24825],"bind":{"1":"V3V3","2":"GND"},"bottom":false,"id":"C_MCU_VBAT","mpn":"C0603C104K5RACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C104K5RACTU SHA256 e905d43db0173c67937389a22b605851a9ae9af10a35fa83fd914277e6aeb42d"},"tolerance":50},"rot":90},{"at":[43525,33844],"bind":{"1":"V3V3","2":"GND"},"bottom":false,"id":"C_MCU_VREF","mpn":"C0603C104K5RACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C104K5RACTU SHA256 e905d43db0173c67937389a22b605851a9ae9af10a35fa83fd914277e6aeb42d"},"tolerance":50},"rot":0},{"at":[55274,16323],"bind":{"1":"NRST","2":"GND"},"bottom":false,"id":"C_NRST","mpn":"C0603C104K5RACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C104K5RACTU SHA256 e905d43db0173c67937389a22b605851a9ae9af10a35fa83fd914277e6aeb42d"},"tolerance":50},"rot":0},{"at":[26225,34895],"bind":{"1":"V3V3","2":"GND"},"bottom":false,"id":"C_RS485","mpn":"C0603C104K5RACTU","package":{"body":[2482,1022],"court":200,"height":800,"kind":"C0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:C0603C104K5RACTU SHA256 e905d43db0173c67937389a22b605851a9ae9af10a35fa83fd914277e6aeb42d"},"tolerance":50},"rot":180},{"at":[18389,37685],"bind":{"1":"RS485_A","2":"RS485_B","3":"GND"},"bottom":false,"id":"D_485_ESD","mpn":"ESD2CAN24DBZRQ1","package":{"body":[3622,3000],"court":200,"height":1100,"kind":"SOT23_3","lands":{"1":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false},"2":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false},"3":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false}},"sites":[["1","IO1","passive",[-1175,950],"1"],["2","IO2","passive",[-1175,-950],"2"],["3","GND","ground",[1175,0],"3"]],"source":{"ref":"catalog:ESD2CAN24DBZRQ1 SHA256 d20ffb5d47b95a9ee88052b8ee5899e015198c4bd3de7d1e99ab46ac1d4f9d39"},"tolerance":50},"rot":0},{"at":[58556,16323],"bind":{"1":"LED_ACT_A","2":"GND"},"bottom":false,"id":"D_ACT","mpn":"LTST-C191KGKT","package":{"body":[2482,1022],"court":200,"height":600,"kind":"LED0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","K","passive",[775,0],"2"]],"source":{"ref":"catalog:LTST-C191KGKT SHA256 15cf3def6b16f2e4daf2d733bbe8ad6dc74b04ece24868733b74ec956c1960c6"},"tolerance":50},"rot":180},{"at":[18389,43050],"bind":{"1":"CAN_H","2":"CAN_L","3":"GND"},"bottom":false,"id":"D_CAN_ESD","mpn":"ESD2CAN24DBZRQ1","package":{"body":[3622,3000],"court":200,"height":1100,"kind":"SOT23_3","lands":{"1":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false},"2":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false},"3":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false}},"sites":[["1","IO1","passive",[-1175,950],"1"],["2","IO2","passive",[-1175,-950],"2"],["3","GND","ground",[1175,0],"3"]],"source":{"ref":"catalog:ESD2CAN24DBZRQ1 SHA256 d20ffb5d47b95a9ee88052b8ee5899e015198c4bd3de7d1e99ab46ac1d4f9d39"},"tolerance":50},"rot":0},{"at":[55274,14700],"bind":{"1":"LED_PWR_A","2":"GND"},"bottom":false,"id":"D_PWR","mpn":"LTST-C191KGKT","package":{"body":[2482,1022],"court":200,"height":600,"kind":"LED0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","K","passive",[775,0],"2"]],"source":{"ref":"catalog:LTST-C191KGKT SHA256 15cf3def6b16f2e4daf2d733bbe8ad6dc74b04ece24868733b74ec956c1960c6"},"tolerance":50},"rot":180},{"at":[2200,40350],"bind":{"1":"CAN_H","2":"CAN_L","3":"RS485_A","4":"RS485_B"},"bottom":false,"id":"J_BUS","mpn":"1984633","package":{"body":[14600,8200],"court":200,"height":8500,"kind":"PHOENIX_PT_4P","lands":{"1":{"mask":[2300,2300],"paste":[0,0],"paste_offsets":[],"pth_um":[1400,1300,50],"rect":false,"size":[2200,2200],"smd":false},"2":{"mask":[2300,2300],"paste":[0,0],"paste_offsets":[],"pth_um":[1400,1300,50],"rect":false,"size":[2200,2200],"smd":false},"3":{"mask":[2300,2300],"paste":[0,0],"paste_offsets":[],"pth_um":[1400,1300,50],"rect":false,"size":[2200,2200],"smd":false},"4":{"mask":[2300,2300],"paste":[0,0],"paste_offsets":[],"pth_um":[1400,1300,50],"rect":false,"size":[2200,2200],"smd":false}},"sites":[["1","P1","passive",[-5250,0],"1"],["2","P2","passive",[-1750,0],"2"],["3","P3","passive",[1750,0],"3"],["4","P4","passive",[5250,0],"4"]],"source":{"ref":"catalog:1984633 SHA256 8f139ff6c3bcbefbe994dceaff27c91cd66d5ffcaaede898bdb57de8c9dc3a7c"},"tolerance":50},"rot":270},{"at":[76350,28000],"bind":{"1":"AIN0_IN","2":"AIN1_IN","3":"AIN2_IN","4":"GND"},"bottom":false,"id":"J_DAQ","mpn":"S4B-XH-A","package":{"body":[12400,11500],"court":200,"height":6100,"kind":"JST_XH_4P_RA","lands":{"1":{"mask":[1800,1800],"paste":[1700,1700],"paste_offsets":null,"rect":true,"size":[1700,1700],"smd":false},"2":{"mask":[1800,1800],"paste":[1700,1700],"paste_offsets":null,"rect":true,"size":[1700,1700],"smd":false},"3":{"mask":[1800,1800],"paste":[1700,1700],"paste_offsets":null,"rect":true,"size":[1700,1700],"smd":false},"4":{"mask":[1800,1800],"paste":[1700,1700],"paste_offsets":null,"rect":true,"size":[1700,1700],"smd":false}},"sites":[["1","P1","passive",[-3750,3450],"1"],["2","P2","passive",[-1250,3450],"2"],["3","P3","passive",[1250,3450],"3"],["4","P4","passive",[3750,3450],"4"]],"source":{"connector":true,"ref":"catalog:S4B-XH-A SHA256 4962eed5fa25bb81e461b142bbc5b0dcfc29495cbcf7d95d223441892bc15e4b"},"tolerance":50},"rot":90},{"at":[40000,3320],"bind":{"1":"V3V3","2":"GND","3":"SWDIO","4":"SWCLK"},"bottom":false,"id":"J_SWD","mpn":"TSW-104-07-G-S","package":{"body":[10160,2540],"court":200,"height":8382,"kind":"TSW1x4","lands":{"1":{"mask":[1900,1900],"paste":[0,0],"paste_offsets":[],"pth_um":[1060,1020,20],"rect":false,"size":[1800,1800],"smd":false},"2":{"mask":[1900,1900],"paste":[0,0],"paste_offsets":[],"pth_um":[1060,1020,20],"rect":false,"size":[1800,1800],"smd":false},"3":{"mask":[1900,1900],"paste":[0,0],"paste_offsets":[],"pth_um":[1060,1020,20],"rect":false,"size":[1800,1800],"smd":false},"4":{"mask":[1900,1900],"paste":[0,0],"paste_offsets":[],"pth_um":[1060,1020,20],"rect":false,"size":[1800,1800],"smd":false}},"sites":[["1","P1","passive",[-3810,0],"1"],["2","P2","passive",[-1270,0],"2"],["3","P3","passive",[1270,0],"3"],["4","P4","passive",[3810,0],"4"]],"source":{"ref":"catalog:TSW-104-07-G-S SHA256 f22a30bd15f5b50eb9dbd2b43a489e827ccb57f214be6f4175ba39ad4434e0b0"},"tolerance":50},"rot":0},{"at":[3100,23250],"bind":{"1":"GND","10":"USBC_CC2","11":"V5V_USB","12":"GND","13":"GND","14":"GND","15":"GND","16":"GND","2":"V5V_USB","4":"USBC_CC1","5":"USB_CONN_DM","6":"USB_CONN_DP","7":"USB_CONN_DM","8":"USB_CONN_DP"},"bottom":false,"id":"J_USBC","mpn":"USB4110-GF-A","package":{"body":[9800,8600],"court":200,"height":3260,"kind":"USBC_16P_SMD","lands":{"1":{"mask":[700,1250],"paste":[600,1150],"paste_offsets":null,"rect":true,"size":[600,1150],"smd":false},"10":{"mask":[400,1250],"paste":[300,1150],"paste_offsets":null,"rect":true,"size":[300,1150],"smd":false},"11":{"mask":[700,1250],"paste":[600,1150],"paste_offsets":null,"rect":true,"size":[600,1150],"smd":false},"12":{"mask":[700,1250],"paste":[600,1150],"paste_offsets":null,"rect":true,"size":[600,1150],"smd":false},"13":{"mask":[1200,2200],"paste":[1100,2100],"paste_offsets":null,"rect":true,"size":[1100,2100],"smd":false},"14":{"mask":[1200,2200],"paste":[1100,2100],"paste_offsets":null,"rect":true,"size":[1100,2100],"smd":false},"15":{"mask":[1200,2200],"paste":[1100,2100],"paste_offsets":null,"rect":true,"size":[1100,2100],"smd":false},"16":{"mask":[1200,2200],"paste":[1100,2100],"paste_offsets":null,"rect":true,"size":[1100,2100],"smd":false},"2":{"mask":[700,1250],"paste":[600,1150],"paste_offsets":null,"rect":true,"size":[600,1150],"smd":false},"3":{"mask":[400,1250],"paste":[300,1150],"paste_offsets":null,"rect":true,"size":[300,1150],"smd":false},"4":{"mask":[400,1250],"paste":[300,1150],"paste_offsets":null,"rect":true,"size":[300,1150],"smd":false},"5":{"mask":[400,1250],"paste":[300,1150],"paste_offsets":null,"rect":true,"size":[300,1150],"smd":false},"6":{"mask":[400,1250],"paste":[300,1150],"paste_offsets":null,"rect":true,"size":[300,1150],"smd":false},"7":{"mask":[400,1250],"paste":[300,1150],"paste_offsets":null,"rect":true,"size":[300,1150],"smd":false},"8":{"mask":[400,1250],"paste":[300,1150],"paste_offsets":null,"rect":true,"size":[300,1150],"smd":false},"9":{"mask":[400,1250],"paste":[300,1150],"paste_offsets":null,"rect":true,"size":[300,1150],"smd":false}},"sites":[["1","GND1","source",[-3200,3654],"1"],["2","VBUS1","source",[-2400,3654],"2"],["3","SBU2","unused",[-1750,3654],"3"],["4","CC1","passive",[-1250,3654],"4"],["5","DN2","passive",[-750,3654],"5"],["6","DP1","passive",[-250,3654],"6"],["7","DN1","passive",[250,3654],"7"],["8","DP2","passive",[750,3654],"8"],["9","SBU1","unused",[1250,3654],"9"],["10","CC2","passive",[1750,3654],"10"],["11","VBUS2","passive",[2400,3654],"11"],["12","GND2","passive",[3200,3654],"12"],["13","SH1","passive",[-4320,2980],"13"],["14","SH2","passive",[4320,2980],"14"],["15","SH3","passive",[-4320,-1420],"15"],["16","SH4","passive",[4320,-1420],"16"]],"source":{"connector":true,"connector_style":"shielded_io","ref":"catalog:USB4110-GF-A SHA256 7cfc172d3052165abe47c924d6e3f21a80d79673e137783dc2b2819ed8b4f1af"},"tolerance":50},"rot":270},{"at":[15267,37860],"bind":{"1":"RS485_A","2":"RS485_B"},"bottom":false,"id":"R_485_TERM","mpn":"RC0603FR-07120RL","package":{"body":[2482,1022],"court":200,"height":800,"kind":"R0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:RC0603FR-07120RL SHA256 e4460990b3c7ef0e8c175e04e7fbfbc8b36cddfe00cc917d1c49bab58e2e8b82"},"tolerance":50},"rot":270},{"at":[67125,24250],"bind":{"1":"AIN0_IN","2":"AIN0_FILT"},"bottom":false,"id":"R_AIN0","mpn":"RC0603FR-071KL","package":{"body":[2482,1022],"court":200,"height":800,"kind":"R0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:RC0603FR-071KL SHA256 bcaa49ea6213dd43514c82431dac922cd3e1455aaab9d842fa0cdc0962e0f5c2"},"tolerance":50},"rot":180},{"at":[67125,26750],"bind":{"1":"AIN1_IN","2":"AIN1_FILT"},"bottom":false,"id":"R_AIN1","mpn":"RC0603FR-071KL","package":{"body":[2482,1022],"court":200,"height":800,"kind":"R0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:RC0603FR-071KL SHA256 bcaa49ea6213dd43514c82431dac922cd3e1455aaab9d842fa0cdc0962e0f5c2"},"tolerance":50},"rot":180},{"at":[67125,28572],"bind":{"1":"AIN2_IN","2":"AIN2_FILT"},"bottom":false,"id":"R_AIN2","mpn":"RC0603FR-071KL","package":{"body":[2482,1022],"court":200,"height":800,"kind":"R0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:RC0603FR-071KL SHA256 bcaa49ea6213dd43514c82431dac922cd3e1455aaab9d842fa0cdc0962e0f5c2"},"tolerance":50},"rot":180},{"at":[15267,42875],"bind":{"1":"CAN_H","2":"CAN_L"},"bottom":false,"id":"R_CAN_TERM","mpn":"RC0603FR-07120RL","package":{"body":[2482,1022],"court":200,"height":800,"kind":"R0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:RC0603FR-07120RL SHA256 e4460990b3c7ef0e8c175e04e7fbfbc8b36cddfe00cc917d1c49bab58e2e8b82"},"tolerance":50},"rot":270},{"at":[17633,29703],"bind":{"1":"USBC_CC1","2":"GND"},"bottom":false,"id":"R_CC1","mpn":"RC0603FR-075K1L","package":{"body":[2482,1022],"court":200,"height":800,"kind":"R0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:RC0603FR-075K1L SHA256 4bb94ec364be25374bc4d88b881da58136bd43bd54560ff043cac39baa2f10d2"},"tolerance":50},"rot":90},{"at":[17138,18989],"bind":{"1":"USBC_CC2","2":"GND"},"bottom":false,"id":"R_CC2","mpn":"RC0603FR-075K1L","package":{"body":[2482,1022],"court":200,"height":800,"kind":"R0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:RC0603FR-075K1L SHA256 4bb94ec364be25374bc4d88b881da58136bd43bd54560ff043cac39baa2f10d2"},"tolerance":50},"rot":0},{"at":[58556,19967],"bind":{"1":"LED_ACT_DRV","2":"LED_ACT_A"},"bottom":false,"id":"R_LED_ACT","mpn":"RC0603FR-071KL","package":{"body":[2482,1022],"court":200,"height":800,"kind":"R0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:RC0603FR-071KL SHA256 bcaa49ea6213dd43514c82431dac922cd3e1455aaab9d842fa0cdc0962e0f5c2"},"tolerance":50},"rot":0},{"at":[58556,14700],"bind":{"1":"V3V3","2":"LED_PWR_A"},"bottom":false,"id":"R_LED_PWR","mpn":"RC0603FR-071KL","package":{"body":[2482,1022],"court":200,"height":800,"kind":"R0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:RC0603FR-071KL SHA256 bcaa49ea6213dd43514c82431dac922cd3e1455aaab9d842fa0cdc0962e0f5c2"},"tolerance":50},"rot":180},{"at":[58556,18145],"bind":{"1":"V3V3","2":"NRST"},"bottom":false,"id":"R_NRST","mpn":"RC0603FR-0710KL","package":{"body":[2482,1022],"court":200,"height":800,"kind":"R0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:RC0603FR-0710KL SHA256 ab320828d6327935de1bd4605db229a891d129775a299da08d22dd1cd320ec9b"},"tolerance":50},"rot":180},{"at":[24097,25613],"bind":{"1":"USB_ESD_DM","2":"USB_MCU_DM"},"bottom":false,"id":"R_USB_DM","mpn":"RC0603FR-0722RL","package":{"body":[2482,1022],"court":200,"height":800,"kind":"R0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:RC0603FR-0722RL SHA256 08e78bc40b02169c9fdf1aa03c5a0e4faeaecc9aa9eb55ba8b5acedcc435dfc0"},"tolerance":50},"rot":90},{"at":[24097,22595],"bind":{"1":"USB_ESD_DP","2":"USB_MCU_DP"},"bottom":false,"id":"R_USB_DP","mpn":"RC0603FR-0722RL","package":{"body":[2482,1022],"court":200,"height":800,"kind":"R0603","lands":{"1":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false},"2":{"mask":[872,962],"paste":[772,862],"paste_offsets":null,"rect":true,"size":[772,862],"smd":false}},"sites":[["1","A","passive",[-775,0],"1"],["2","B","passive",[775,0],"2"]],"source":{"ref":"catalog:RC0603FR-0722RL SHA256 08e78bc40b02169c9fdf1aa03c5a0e4faeaecc9aa9eb55ba8b5acedcc435dfc0"},"tolerance":50},"rot":90},{"at":[23500,39500],"bind":{"1":"CAN_TX","2":"GND","3":"V3V3","4":"CAN_RX","6":"CAN_L","7":"CAN_H","8":"GND"},"bottom":false,"id":"U_CAN","mpn":"SN65HVD230DR","package":{"body":[6822,5000],"court":200,"height":1750,"kind":"SOIC8","lands":{"1":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false},"2":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false},"3":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false},"4":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false},"5":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false},"6":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false},"7":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false},"8":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false}},"sites":[["1","D","input",[-2600,1905],"1"],["2","GND","ground",[-2600,635],"2"],["3","VCC","power",[-2600,-635],"3"],["4","R","output",[-2600,-1905],"4"],["5","VREF","unused",[2600,-1905],"5"],["6","CANL","signal",[2600,-635],"6"],["7","CANH","signal",[2600,635],"7"],["8","RS","input",[2600,1905],"8"]],"source":{"ref":"catalog:SN65HVD230DR SHA256 cf8f824d0c345a74cbc1d545958f96880d91bcdad169e14b435d302566664aa5"},"tolerance":50},"rot":90},{"at":[47385,42850],"bind":{"1":"FLASH_CS","2":"FLASH_MISO","3":"V3V3","4":"GND","5":"FLASH_MOSI","6":"FLASH_SCK","7":"V3V3","8":"V3V3"},"bottom":false,"id":"U_FLASH","mpn":"W25Q128JVSIQ","package":{"body":[6822,5000],"court":200,"height":1750,"kind":"SOIC8","lands":{"1":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false},"2":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false},"3":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false},"4":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false},"5":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false},"6":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false},"7":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false},"8":{"mask":[1722,658],"paste":[1622,558],"paste_offsets":null,"rect":true,"size":[1622,558],"smd":false}},"sites":[["1","CS_N","input",[-2600,1905],"1"],["2","DO_IO1","signal",[-2600,635],"2"],["3","WP_IO2","signal",[-2600,-635],"3"],["4","GND","ground",[-2600,-1905],"4"],["5","DI_IO0","signal",[2600,-1905],"5"],["6","CLK","input",[2600,-635],"6"],["7","HOLD_IO3","signal",[2600,635],"7"],["8","VCC","power",[2600,1905],"8"]],"source":{"ref":"catalog:W25Q128JVSIQ SHA256 54ddd7c9e775d6889e8d776b8d0f485548ad91dd92b81971b08efeaaf0676670"},"tolerance":50},"rot":270},{"at":[20865,21800],"bind":{"1":"V5V_USB","2":"GND","3":"V5V_USB","5":"V3V3"},"bottom":false,"id":"U_LDO","mpn":"AP2112K-3.3TRG1","package":{"body":[3622,3000],"court":200,"height":1100,"kind":"SOT23_5","lands":{"1":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false},"2":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false},"3":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false},"4":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false},"5":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false}},"sites":[["1","VIN","power",[-1175,950],"1"],["2","GND","ground",[-1175,0],"2"],["3","EN","input",[-1175,-950],"3"],["4","NC","nc",[1175,-950],"4"],["5","VOUT","source",[1175,950],"5"]],"source":{"ref":"catalog:AP2112K-3.3TRG1 SHA256 a92e534f51e5e0592f7d1d7c34f68c43bfe3976c36fae6251411026ba2201a9f"},"tolerance":50},"rot":0},{"at":[44000,26800],"bind":{"1":"V3V3","10":"AIN2_FILT","12":"FLASH_CS","13":"FLASH_SCK","14":"FLASH_MISO","15":"FLASH_MOSI","19":"GND","2":"LED_ACT_DRV","20":"V3V3","21":"V3V3","23":"GND","24":"V3V3","30":"RS485_DE","31":"RS485_TX","32":"RS485_RX","33":"USB_MCU_DM","34":"USB_MCU_DP","35":"GND","36":"V3V3","37":"SWDIO","38":"SWCLK","45":"CAN_RX","46":"CAN_TX","47":"GND","48":"V3V3","49":"GND","5":"HSE_IN","6":"HSE_OUT","7":"NRST","8":"AIN0_FILT","9":"AIN1_FILT"},"bottom":false,"id":"U_MCU","mpn":"STM32G431CBU6","package":{"body":[7822,7822],"court":200,"height":600,"kind":"UFQFPN48","lands":{"1":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"10":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"11":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"12":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"13":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"14":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"15":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"16":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"17":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"18":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"19":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"2":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"20":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"21":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"22":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"23":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"24":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"25":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"26":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"27":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"28":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"29":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"3":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"30":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"31":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"32":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"33":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"34":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"35":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"36":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"37":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"38":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"39":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"4":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"40":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"41":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"42":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"43":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"44":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"45":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"46":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"47":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"48":{"mask":[306,922],"paste":[206,822],"paste_offsets":null,"rect":true,"size":[206,822],"smd":false},"49":{"mask":[5500,5500],"paste":[1620,1620],"paste_offsets":[[-1215,-1215],[-1215,1215],[1215,-1215],[1215,1215]],"rect":true,"size":[5400,5400],"smd":false,"vip_um":[[-1000,-1000,320,280,500],[1000,-1000,320,280,500],[-1000,1000,320,280,500],[1000,1000,320,280,500]]},"5":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"6":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"7":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"8":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false},"9":{"mask":[922,306],"paste":[822,206],"paste_offsets":null,"rect":true,"size":[822,206],"smd":false}},"sites":[["1","VBAT","power",[-3450,2750],"1"],["2","PC13","signal",[-3450,2250],"2"],["3","PC14","unused",[-3450,1750],"3"],["4","PC15","unused",[-3450,1250],"4"],["5","PF0_OSC_IN","signal",[-3450,750],"5"],["6","PF1_OSC_OUT","signal",[-3450,250],"6"],["7","PG10_NRST","signal",[-3450,-250],"7"],["8","PA0","signal",[-3450,-750],"8"],["9","PA1","signal",[-3450,-1250],"9"],["10","PA2","signal",[-3450,-1750],"10"],["11","PA3","unused",[-3450,-2250],"11"],["12","PA4","signal",[-3450,-2750],"12"],["13","PA5","signal",[-2750,-3450],"13"],["14","PA6","signal",[-2250,-3450],"14"],["15","PA7","signal",[-1750,-3450],"15"],["16","PB0","unused",[-1250,-3450],"16"],["17","PB1","unused",[-750,-3450],"17"],["18","PB2","unused",[-250,-3450],"18"],["19","VSSA","ground",[250,-3450],"19"],["20","VREF_P","power",[750,-3450],"20"],["21","VDDA","power",[1250,-3450],"21"],["22","PB10","unused",[1750,-3450],"22"],["23","VSS1","ground",[2250,-3450],"23"],["24","VDD1","power",[2750,-3450],"24"],["25","PB11","unused",[3450,-2750],"25"],["26","PB12","unused",[3450,-2250],"26"],["27","PB13","unused",[3450,-1750],"27"],["28","PB14","unused",[3450,-1250],"28"],["29","PB15","unused",[3450,-750],"29"],["30","PA8","signal",[3450,-250],"30"],["31","PA9","signal",[3450,250],"31"],["32","PA10","signal",[3450,750],"32"],["33","PA11","signal",[3450,1250],"33"],["34","PA12","signal",[3450,1750],"34"],["35","VSS2","ground",[3450,2250],"35"],["36","VDD2","power",[3450,2750],"36"],["37","PA13_SWDIO","signal",[2750,3450],"37"],["38","PA14_SWCLK","signal",[2250,3450],"38"],["39","PA15","unused",[1750,3450],"39"],["40","PB3","unused",[1250,3450],"40"],["41","PB4","unused",[750,3450],"41"],["42","PB5","unused",[250,3450],"42"],["43","PB6","unused",[-250,3450],"43"],["44","PB7","unused",[-750,3450],"44"],["45","PB8_BOOT0","signal",[-1250,3450],"45"],["46","PB9","signal",[-1750,3450],"46"],["47","VSS3","ground",[-2250,3450],"47"],["48","VDD3","power",[-2750,3450],"48"],["49","EP","ground",[0,0],"49"]],"source":{"ref":"catalog:STM32G431CBU6 SHA256 e76c3363f69c23a2ca27ed0ad8d90d522afdf3c872502b701a00e7d309d73715"},"tolerance":50},"rot":180},{"at":[30000,38000],"bind":{"1":"RS485_RX","2":"RS485_DE","3":"RS485_DE","4":"RS485_TX","5":"GND","6":"RS485_A","7":"RS485_B","8":"V3V3"},"bottom":false,"id":"U_RS485","mpn":"THVD1450DR","package":{"body":[3980,5000],"court":200,"height":1750,"kind":"D0008A","lands":{"1":{"mask":[1650,700],"paste":[1550,600],"paste_offsets":null,"rect":true,"size":[1550,600],"smd":false},"2":{"mask":[1650,700],"paste":[1550,600],"paste_offsets":null,"rect":true,"size":[1550,600],"smd":false},"3":{"mask":[1650,700],"paste":[1550,600],"paste_offsets":null,"rect":true,"size":[1550,600],"smd":false},"4":{"mask":[1650,700],"paste":[1550,600],"paste_offsets":null,"rect":true,"size":[1550,600],"smd":false},"5":{"mask":[1650,700],"paste":[1550,600],"paste_offsets":null,"rect":true,"size":[1550,600],"smd":false},"6":{"mask":[1650,700],"paste":[1550,600],"paste_offsets":null,"rect":true,"size":[1550,600],"smd":false},"7":{"mask":[1650,700],"paste":[1550,600],"paste_offsets":null,"rect":true,"size":[1550,600],"smd":false},"8":{"mask":[1650,700],"paste":[1550,600],"paste_offsets":null,"rect":true,"size":[1550,600],"smd":false}},"sites":[["1","R","output",[-2700,1905],"1"],["2","RE_N","input",[-2700,635],"2"],["3","DE","input",[-2700,-635],"3"],["4","D","input",[-2700,-1905],"4"],["5","GND","ground",[2700,-1905],"5"],["6","A","signal",[2700,-635],"6"],["7","B","signal",[2700,635],"7"],["8","VCC","power",[2700,1905],"8"]],"source":{"ref":"catalog:THVD1450DR SHA256 3859ac2ce4fe8a0fd6c173abea923948d5ed52245ce9ff4c3eb0fdbd9a257f1e"},"tolerance":50},"rot":180},{"at":[16754,22025],"bind":{"1":"USB_CONN_DP","2":"GND","3":"USB_CONN_DM","4":"USB_ESD_DM","5":"V5V_USB","6":"USB_ESD_DP"},"bottom":false,"id":"U_USB_ESD","mpn":"USBLC6-2SC6","package":{"body":[3622,3000],"court":200,"height":1100,"kind":"SOT23_6","lands":{"1":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false},"2":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false},"3":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false},"4":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false},"5":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false},"6":{"mask":[1372,608],"paste":[1272,508],"paste_offsets":null,"rect":true,"size":[1272,508],"smd":false}},"sites":[["1","IO1_A","passive",[-1175,950],"1"],["2","GND","ground",[-1175,0],"2"],["3","IO2_A","passive",[-1175,-950],"3"],["4","IO2_B","passive",[1175,-950],"4"],["5","VBUS","passive",[1175,0],"5"],["6","IO1_B","passive",[1175,950],"6"]],"source":{"ref":"catalog:USBLC6-2SC6 SHA256 18d955ff0ed1ca366b80d3316215c879edd4106763ca86dab7d1860d52e8055a"},"tolerance":50},"rot":270},{"at":[51883,18567],"bind":{"1":"HSE_IN","2":"GND","3":"HSE_OUT","4":"GND"},"bottom":false,"id":"Y_HSE","mpn":"ABM8G-25.000MHZ-4Y-T3","package":{"body":[3400,2700],"court":200,"height":900,"kind":"XTAL3225","lands":{"1":{"mask":[1100,900],"paste":[1000,800],"paste_offsets":null,"rect":true,"size":[1000,800],"smd":false},"2":{"mask":[1100,900],"paste":[1000,800],"paste_offsets":null,"rect":true,"size":[1000,800],"smd":false},"3":{"mask":[1100,900],"paste":[1000,800],"paste_offsets":null,"rect":true,"size":[1000,800],"smd":false},"4":{"mask":[1100,900],"paste":[1000,800],"paste_offsets":null,"rect":true,"size":[1000,800],"smd":false}},"sites":[["1","X1","passive",[-1100,-800],"1"],["2","GND1","ground",[1100,-800],"2"],["3","X2","passive",[1100,800],"3"],["4","GND2","ground",[-1100,800],"4"]],"source":{"ref":"catalog:ABM8G-25.000MHZ-4Y-T3 SHA256 e9b0530e04fcaf5516550d1231c577ca9ef87e36366f2b4b485811ec855e0ac8"},"tolerance":50},"rot":270}],"planes":{"2":"GND","3":"V3V3"},"probes":["GND","V3V3","V5V_USB"],"process":"ML23","rules":{"attract":[],"clearance":{},"distance":[],"drill_reserve_um":217,"edge":{"J_BUS":[["left",2200,270]],"J_DAQ":[["right",3650,90]],"J_SWD":[["top",3320,0]],"J_USBC":[["left",3100,270]]},"edge_um":400,"exclusion":[],"fixed":[],"guard_mounts":true,"heat":{},"mask_dam_um":100,"near":[["C_MCU_1.1","U_MCU.24",9000],["C_MCU_2.1","U_MCU.36",9000],["C_MCU_3.1","U_MCU.48",9000],["C_MCU_A.1","U_MCU.21",9000],["C_MCU_VBAT.1","U_MCU.1",10000],["C_MCU_VREF.1","U_MCU.20",10000],["C_LDO_IN.1","U_LDO.1",7000],["C_LDO_OUT.1","U_LDO.5",7000],["C_CAN.1","U_CAN.3",7000],["C_RS485.1","U_RS485.8",3500],["C_FLASH.1","U_FLASH.8",7000]],"no_body":[],"power":{"neck_max_um":0,"paths":[{"net":"GND","terminals":["C_AIN0.2","C_AIN1.2","C_AIN2.2","C_CAN.2","C_FLASH.2","C_HSE1.2","C_HSE2.2","C_LDO_BULK.2","C_LDO_IN.2","C_LDO_OUT.2","C_MCU_1.2","C_MCU_2.2","C_MCU_3.2","C_MCU_A.2","C_MCU_VBAT.2","C_MCU_VREF.2","C_NRST.2","C_RS485.2","D_485_ESD.3","D_ACT.2","D_CAN_ESD.3","D_PWR.2","J_DAQ.4","J_SWD.2","J_USBC.1","J_USBC.12","J_USBC.13","J_USBC.14","J_USBC.15","J_USBC.16","R_CC1.2","R_CC2.2","U_CAN.2","U_CAN.8","U_FLASH.4","U_LDO.2","U_MCU.19","U_MCU.23","U_MCU.35","U_MCU.47","U_MCU.49","U_RS485.5","U_USB_ESD.2","Y_HSE.2","Y_HSE.4"],"vias":1}],"spread_max_um":1600},"priority":{"CAN_H":20,"CAN_L":20,"RS485_A":20,"RS485_B":20,"USB_MCU_DM":20,"USB_MCU_DP":20,"V3V3":1,"V5V_USB":1},"probe_opening_um":600,"repeat_weight":72,"rotation":{"J_BUS":[270],"J_USBC":[270],"U_MCU":[180]},"row_weight":56,"width_um":{"GND":100},"window":{"C_AIN0":[[56000,22000],[69000,44000]],"C_AIN1":[[56000,22000],[69000,44000]],"C_AIN2":[[56000,22000],[69000,44000]],"C_CAN":[[14000,34000],[33000,52000]],"C_FLASH":[[42000,39000],[62000,52000]],"C_HSE1":[[50000,6000],[68000,21000]],"C_HSE2":[[50000,6000],[68000,21000]],"C_LDO_BULK":[[15000,14000],[31000,32000]],"C_LDO_IN":[[15000,14000],[31000,32000]],"C_LDO_OUT":[[15000,14000],[31000,32000]],"C_MCU_1":[[30000,12000],[58000,44000]],"C_MCU_2":[[30000,12000],[58000,44000]],"C_MCU_3":[[30000,12000],[58000,44000]],"C_MCU_A":[[30000,12000],[58000,44000]],"C_MCU_VBAT":[[30000,12000],[58000,44000]],"C_MCU_VREF":[[30000,12000],[58000,44000]],"C_NRST":[[50000,6000],[68000,21000]],"C_RS485":[[14000,34000],[33000,52000]],"D_485_ESD":[[14000,34000],[33000,52000]],"D_ACT":[[50000,6000],[68000,21000]],"D_CAN_ESD":[[14000,34000],[33000,52000]],"D_PWR":[[50000,6000],[68000,21000]],"J_BUS":[[-2150,32500],[12000,48800]],"J_DAQ":[[0,21550],[82350,34450]],"J_SWD":[[34670,0],[45330,56000]],"J_USBC":[[-1450,14000],[12000,28500]],"R_485_TERM":[[14000,34000],[33000,52000]],"R_AIN0":[[56000,22000],[69000,44000]],"R_AIN1":[[56000,22000],[69000,44000]],"R_AIN2":[[56000,22000],[69000,44000]],"R_CAN_TERM":[[14000,34000],[33000,52000]],"R_CC1":[[15000,14000],[31000,32000]],"R_CC2":[[15000,14000],[31000,32000]],"R_LED_ACT":[[50000,6000],[68000,21000]],"R_LED_PWR":[[50000,6000],[68000,21000]],"R_NRST":[[50000,6000],[68000,21000]],"R_USB_DM":[[15000,14000],[31000,32000]],"R_USB_DP":[[15000,14000],[31000,32000]],"U_CAN":[[14000,34000],[33000,52000]],"U_FLASH":[[42000,39000],[62000,52000]],"U_LDO":[[15000,14000],[31000,32000]],"U_MCU":[[38000,22000],[50000,34000]],"U_RS485":[[14000,34000],[33000,52000]],"U_USB_ESD":[[15000,14000],[31000,32000]],"Y_HSE":[[50000,6000],[68000,21000]]}},"size":[80000,56000],"strategy":"center","through_um":[300,250,650]},"routes":[{"lines":[[[63068,26750],[63450,26368],1],[[63450,26368],[63450,26250],1],[[63450,26250],[64350,25350],1],[[64350,25350],[65250,25350],1],[[65250,25350],[66350,24250],1],[[63068,26750],[62668,27150],1],[[62668,27150],[62650,27150],1],[[62650,27150],[62250,27550],1],[[62250,27550],[47450,27550],1]],"net":"AIN0_FILT","probe":null,"vias":[]},{"lines":[[[72900,24250],[67900,24250],1]],"net":"AIN0_IN","probe":null,"vias":[]},{"lines":[[[63068,28572],[63546,29050],1],[[63546,29050],[63550,29050],1],[[63550,29050],[63750,29250],1],[[63750,29250],[65050,29250],1],[[65050,29250],[65250,29050],1],[[65250,29050],[65250,27850],1],[[65250,27850],[66350,26750],1],[[63068,28572],[62650,28154],1],[[62650,28154],[62650,28150],1],[[62650,28150],[62450,27950],1],[[62450,27950],[59350,27950],1],[[59350,27950],[59250,28050],1],[[59250,28050],[47450,28050],1]],"net":"AIN1_FILT","probe":null,"vias":[]},{"lines":[[[72900,26750],[67900,26750],1]],"net":"AIN1_IN","probe":null,"vias":[]},{"lines":[[[61350,28572],[62250,29472],1],[[62250,29472],[65150,29472],1],[[65150,29472],[66050,28572],1],[[66050,28572],[66350,28572],1],[[61350,28572],[60872,29050],1],[[60872,29050],[60850,29050],1],[[60850,29050],[60650,29250],1],[[60650,29250],[58850,29250],1],[[58850,29250],[58150,28550],1],[[58150,28550],[47450,28550],1]],"net":"AIN2_FILT","probe":null,"vias":[]},{"lines":[[[72900,29250],[72878,29272],1],[[72878,29272],[68600,29272],1],[[68600,29272],[67900,28572],1]],"net":"AIN2_IN","probe":null,"vias":[]},{"lines":[[[15267,43650],[15317,43700],1],[[15317,43700],[16914,43700],1],[[16914,43700],[17214,44000],1],[[22865,42100],[22414,42551],1],[[22414,42551],[22414,42600],1],[[22414,42600],[21514,43500],1],[[21514,43500],[17714,43500],1],[[17714,43500],[17214,44000],1],[[2200,45600],[2250,45550],1],[[2250,45550],[2850,45550],1],[[2850,45550],[2850,46850],1],[[2850,46850],[3450,46850],1],[[3450,46850],[3450,45550],1],[[3450,45550],[13367,45550],1],[[13367,45550],[15267,43650],1]],"net":"CAN_H","probe":null,"vias":[]},{"lines":[[[15267,42100],[17214,42100],1],[[24135,42100],[23689,41654],1],[[23689,41654],[23689,41575],1],[[23689,41575],[23214,41100],1],[[23214,41100],[20014,41100],1],[[20014,41100],[19014,42100],1],[[19014,42100],[17214,42100],1],[[2200,42100],[2667,42567],1],[[2667,42567],[2667,42600],1],[[2667,42600],[4867,44800],1],[[4867,44800],[12567,44800],1],[[12567,44800],[15267,42100],1]],"net":"CAN_L","probe":null,"vias":[]},{"lines":[[[25405,36900],[25555,36750],1],[[25555,36750],[26150,36750],1],[[26150,36750],[26150,36450],4],[[26150,36450],[38450,24150],4],[[38450,24150],[38450,23950],4],[[38450,23950],[39250,23150],4],[[39250,23150],[39650,22750],1],[[45100,23200],[45250,23350],1],[[39250,23150],[39950,23850],4],[[39950,23850],[40850,23850],4],[[40850,23850],[42250,22450],4],[[42250,22450],[42550,22750],1],[[42550,22750],[44950,22750],1],[[44950,22750],[45100,22750],1],[[45100,22750],[45100,23200],1]],"net":"CAN_RX","probe":null,"vias":[{"anti":850,"at":[26150,36750],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[39250,23150],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[42250,22450],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false}]},{"lines":[[[21925,36475],[22550,35850],1],[[22550,35850],[22850,35850],1],[[22850,35850],[23150,35550],1],[[23150,35550],[24450,34250],4],[[24450,34250],[24450,34050],4],[[24450,34050],[34350,24150],4],[[34350,24150],[35950,22550],1],[[45600,23200],[45750,23350],1],[[34350,24150],[34350,26150],4],[[34350,26150],[35050,26850],4],[[35050,26850],[36450,26850],1],[[36450,26850],[36950,26350],4],[[36950,26350],[39150,26350],4],[[39150,26350],[43250,22250],4],[[43250,22250],[43550,22550],1],[[43550,22550],[45250,22550],1],[[45250,22550],[45600,22550],1],[[45600,22550],[45600,23200],1],[[21925,36475],[21760,36640],1],[[21760,36640],[21760,36735],1],[[21760,36735],[21595,36900],1]],"net":"CAN_TX","probe":null,"vias":[{"anti":850,"at":[23150,35550],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[34350,24150],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[35050,26850],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[36450,26850],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[43250,22250],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false}]},{"lines":[[[49290,45450],[48850,45010],1],[[48850,45010],[48850,39350],1],[[48850,39350],[49250,38950],1],[[49250,38950],[49250,31350],1],[[49250,31350],[47450,29550],1]],"net":"FLASH_CS","probe":null,"vias":[]},{"lines":[[[48020,45450],[47950,45380],1],[[47950,45380],[47950,44650],1],[[47950,44650],[46250,42950],1],[[46250,42950],[46250,30250],1]],"net":"FLASH_MISO","probe":null,"vias":[]},{"lines":[[[45480,40250],[45750,39980],1],[[45750,39980],[45750,30250],1]],"net":"FLASH_MOSI","probe":null,"vias":[]},{"lines":[[[46750,40250],[46750,30250],1]],"net":"FLASH_SCK","probe":null,"vias":[]},{"lines":[[[43750,31150],[43750,30250],1],[[41850,31150],[41750,31050],1],[[41750,31050],[41750,30250],1],[[39650,24650],[39750,24550],1],[[39750,24550],[40550,24550],1],[[46150,22450],[46250,22550],1],[[46250,22550],[46250,23350],1],[[19564,36885],[19564,37685],1],[[19564,42250],[19564,43050],1],[[18590,21800],[19690,21800],1],[[16754,22100],[16754,23200],1],[[22865,38200],[22865,36900],1],[[20795,42100],[21595,42100],1],[[44680,45450],[45480,45450],1],[[5654,26450],[6754,26450],1],[[5654,20050],[6754,20050],1],[[27300,40705],[27300,39905],1],[[64618,25850],[64618,26750],1],[[64618,27672],[64618,28572],1],[[58900,28572],[59800,28572],1],[[21525,34778],[22425,34778],1],[[52701,39350],[52701,40250],1],[[56049,19067],[56049,19967],1],[[56049,17245],[56049,18145],1],[[18790,25900],[19690,25900],1],[[38800,32022],[39700,32022],1],[[37878,25600],[38778,25600],1],[[44300,21578],[45200,21578],1],[[44300,32922],[44300,32022],1],[[48322,25600],[49222,25600],1],[[44300,34744],[44300,33844],1],[[55249,15523],[56049,16323],1],[[25450,33995],[25450,34895],1],[[57781,17223],[57781,16323],1],[[53599,14700],[54499,14700],1],[[16733,30478],[17633,30478],1],[[17913,18089],[17913,18989],1],[[50183,17467],[51083,17467],1],[[53583,19667],[52683,19667],1],[[16433,27099],[17633,27099],1],[[22040,27563],[22040,26563],1],[[6080,28670],[6080,27570],1],[[6080,17830],[6080,18930],1],[[1680,26470],[1680,27570],1],[[1680,17830],[1680,18930],1],[[71500,31750],[72900,31750],1],[[45000,31200],[44400,31200],1],[[43850,29950],[44000,29800],1],[[44000,29800],[44000,26800],1],[[44400,31200],[43850,31200],1],[[43850,31200],[43850,29950],1],[[57781,17223],[57781,11223],4],[[57781,11223],[50183,11223],4],[[50183,11223],[50183,17467],4],[[58900,28572],[56900,28572],4],[[56900,28572],[56900,31750],4],[[56900,31750],[71500,31750],4],[[27300,40705],[17525,40705],4],[[17525,40705],[17525,34778],4],[[17525,34778],[21525,34778],4],[[44680,45450],[38800,45450],4],[[38800,45450],[38800,32022],4],[[5654,26450],[3654,26450],4],[[3654,26450],[3654,30478],4],[[3654,30478],[16733,30478],4],[[18790,25900],[18790,29563],4],[[18790,29563],[22040,29563],4],[[22040,29563],[22040,27563],4]],"net":"GND","probe":[[3654,28950],4],"vias":[{"anti":850,"at":[43750,31150],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[41850,31150],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[39650,24650],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[46150,22450],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[19564,36885],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[19564,42250],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[18590,21800],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[16754,22100],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[22865,38200],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[20795,42100],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[44680,45450],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[5654,26450],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[5654,20050],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[27300,40705],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[64618,25850],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[64618,27672],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[58900,28572],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[21525,34778],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[52701,39350],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[56049,19067],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[56049,17245],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[18790,25900],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[38800,32022],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[37878,25600],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[44300,21578],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[44300,32922],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[48322,25600],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[44300,34744],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[55249,15523],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[25450,33995],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[57781,17223],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[53599,14700],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[16733,30478],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[17913,18089],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[50183,17467],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[53583,19667],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[16433,27099],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[22040,27563],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[6080,28670],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[6080,17830],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[1680,26470],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[1680,17830],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[71500,31750],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[45000,31200],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false}],"width_um":{"51":1600,"52":1600,"53":1600,"54":1600,"55":1600,"56":1600,"57":1600,"58":1600,"59":1600,"60":1600,"61":1600,"62":1600,"63":1600,"64":1600,"65":1600,"66":1600,"67":1600}},{"lines":[[[51083,19667],[51483,20067],1],[[51483,20067],[51499,20067],1],[[51499,20067],[51799,20367],1],[[51799,20367],[53599,20367],1],[[53599,20367],[53999,19967],1],[[53999,19967],[54499,19967],1],[[51083,19667],[51050,19700],1],[[51050,19700],[51050,24850],1],[[51050,24850],[49750,26150],1],[[49750,26150],[48250,26150],1],[[48250,26150],[48150,26050],1],[[48150,26050],[47450,26050],1]],"net":"HSE_IN","probe":null,"vias":[]},{"lines":[[[52683,17467],[52705,17445],1],[[52705,17445],[53799,17445],1],[[53799,17445],[54499,18145],1],[[52683,17467],[52650,17500],1],[[52650,17500],[52650,18450],1],[[52650,18450],[52650,20850],4],[[52650,20850],[52650,23550],1],[[52650,23550],[49800,26400],1],[[49800,26400],[47600,26400],1],[[47600,26400],[47450,26550],1]],"net":"HSE_OUT","probe":null,"vias":[{"anti":850,"at":[52650,18450],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[52650,20850],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false}]},{"lines":[[[59331,16323],[58931,16723],1],[[58931,16723],[58931,16767],1],[[58931,16767],[58731,16967],1],[[58731,16967],[58731,18667],1],[[58731,18667],[59331,19267],1],[[59331,19267],[59331,19967],1]],"net":"LED_ACT_A","probe":null,"vias":[]},{"lines":[[[57781,19967],[57498,20250],1],[[57498,20250],[57250,20250],1],[[57250,20250],[56950,20550],1],[[56950,20550],[56850,20450],4],[[56850,20450],[54750,20450],4],[[54750,20450],[50550,24650],4],[[50550,24650],[48750,24650],1],[[48750,24650],[48650,24550],1],[[48650,24550],[47450,24550],1]],"net":"LED_ACT_DRV","probe":null,"vias":[{"anti":850,"at":[56950,20550],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[50550,24650],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false}]},{"lines":[[[56049,14700],[57781,14700],1]],"net":"LED_PWR_A","probe":null,"vias":[]},{"lines":[[[54499,16323],[54781,16605],1],[[54781,16605],[54781,16945],1],[[54781,16945],[55081,17245],1],[[55081,17245],[55281,17245],4],[[55281,17245],[56981,18945],4],[[56981,18945],[57781,18145],1],[[54499,16323],[54926,16750],1],[[54926,16750],[55050,16750],1],[[55050,16750],[55050,20450],1],[[55050,20450],[54950,20550],1],[[54950,20550],[54950,21550],1],[[54950,21550],[49600,26900],1],[[49600,26900],[47600,26900],1],[[47600,26900],[47450,27050],1]],"net":"NRST","probe":null,"vias":[{"anti":850,"at":[55081,17245],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[56981,18945],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false}]},{"lines":[[[15267,38635],[17214,38635],1],[[27300,38635],[27200,38735],1],[[27200,38735],[22714,38735],1],[[22714,38735],[22614,38635],1],[[22614,38635],[17214,38635],1],[[2200,38600],[2235,38635],1],[[2235,38635],[2835,38635],1],[[2835,38635],[2835,40435],1],[[2835,40435],[3435,40435],1],[[3435,40435],[3435,38635],1],[[3435,38635],[4035,38635],1],[[4035,38635],[4035,39935],1],[[4035,39935],[4635,39935],1],[[4635,39935],[4635,38635],1],[[4635,38635],[15267,38635],1]],"net":"RS485_A","probe":null,"vias":[]},{"lines":[[[15267,37085],[15317,37035],1],[[15317,37035],[16914,37035],1],[[16914,37035],[17214,36735],1],[[27300,37365],[26939,37726],1],[[26939,37726],[26939,37935],1],[[26939,37935],[24114,37935],1],[[24114,37935],[23814,38235],1],[[23814,38235],[23214,37635],4],[[23214,37635],[21514,37635],4],[[21514,37635],[21014,38135],4],[[21014,38135],[18614,38135],1],[[18614,38135],[17214,36735],1],[[2200,35100],[2667,35567],1],[[2667,35567],[2667,35585],1],[[2667,35585],[4967,37885],1],[[4967,37885],[14467,37885],1],[[14467,37885],[15267,37085],1]],"net":"RS485_B","probe":null,"vias":[{"anti":850,"at":[23814,38235],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[21014,38135],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false}]},{"lines":[[[32700,37365],[32700,38635],1],[[32700,37365],[33165,36900],1],[[33165,36900],[33200,36900],1],[[33200,36900],[33650,36450],1],[[33650,36450],[33650,35750],1],[[33650,35750],[33350,35450],1],[[33350,35450],[33350,33950],1],[[33350,33950],[40100,27200],1],[[40100,27200],[40400,27200],1],[[40400,27200],[40550,27050],1]],"net":"RS485_DE","probe":null,"vias":[]},{"lines":[[[32700,36095],[32750,36045],1],[[40100,26200],[40400,26200],1],[[40400,26200],[40550,26050],1],[[40100,26200],[39755,26545],1],[[39755,26545],[39350,26545],1],[[39350,26545],[39050,26845],1],[[39050,26845],[39050,27845],4],[[39050,27845],[32750,34145],4],[[32750,34145],[32750,36045],1]],"net":"RS485_RX","probe":null,"vias":[{"anti":850,"at":[39050,26845],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[32750,34145],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false}]},{"lines":[[[32700,39905],[32370,39575],1],[[32370,39575],[32275,39575],1],[[32275,39575],[31750,39050],1],[[31750,39050],[31750,35750],1],[[31750,35750],[32050,35450],1],[[32050,35450],[32050,33950],1],[[32050,33950],[32650,33350],1],[[32650,33350],[32950,33650],1],[[32950,33650],[39900,26700],1],[[39900,26700],[40400,26700],1],[[40400,26700],[40550,26550],1]],"net":"RS485_TX","probe":null,"vias":[]},{"lines":[[[43810,3320],[43380,3750],1],[[43380,3750],[43350,3750],1],[[43350,3750],[41750,5350],1],[[41750,5350],[41750,23350],1]],"net":"SWCLK","probe":null,"vias":[]},{"lines":[[[41270,3320],[41250,3340],4],[[41250,3340],[41250,22750],4],[[41250,22750],[40650,23350],4],[[40650,23350],[41250,23350],1]],"net":"SWDIO","probe":null,"vias":[{"anti":850,"at":[40650,23350],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false}]},{"lines":[[[17633,28928],[17205,28500],1],[[17205,28500],[17154,28500],1],[[17154,28500],[13154,24500],1],[[13154,24500],[6754,24500],1]],"net":"USBC_CC1","probe":null,"vias":[]},{"lines":[[[16363,18989],[16152,19200],1],[[16152,19200],[15754,19200],1],[[15754,19200],[15454,19500],1],[[15454,19500],[14354,20600],4],[[14354,20600],[13454,21500],1],[[13454,21500],[6754,21500],1]],"net":"USBC_CC2","probe":null,"vias":[{"anti":850,"at":[15454,19500],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[14354,20600],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false}]},{"lines":[[[15804,23200],[15604,23000],1],[[15604,23000],[6754,23000],1],[[6754,23000],[6954,23200],1],[[6954,23200],[7554,23200],1],[[6954,23800],[6754,24000],1],[[7554,23200],[7754,23000],1],[[7754,23000],[8254,23000],1],[[8254,23000],[8554,23300],1],[[8554,23300],[8554,23700],1],[[8554,23700],[8154,24100],1],[[8154,24100],[7554,24100],1],[[7554,24100],[7254,23800],1],[[7254,23800],[6954,23800],1]],"net":"USB_CONN_DM","probe":null,"vias":[]},{"lines":[[[15454,24000],[15054,23600],1],[[15054,23600],[13954,22500],4],[[13954,22500],[6754,22500],1],[[6754,22500],[7854,22500],1],[[7854,22500],[7854,23300],4],[[7854,23300],[8054,23500],4],[[8054,23500],[7654,23900],1],[[7654,23900],[7254,23500],1],[[7254,23500],[6754,23500],1],[[17541,23613],[17541,23363],1],[[17541,23363],[17704,23200],1],[[17541,23613],[17154,24000],1],[[17154,24000],[15454,24000],1]],"net":"USB_CONN_DP","probe":null,"vias":[{"anti":850,"at":[15054,23600],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[13954,22500],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[7854,22500],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[8054,23500],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false}]},{"lines":[[[24097,24838],[24085,24850],1],[[24085,24850],[23204,24850],1],[[23204,24850],[18704,24850],4],[[18704,24850],[15804,21950],4],[[15804,21950],[15804,20850],1]],"net":"USB_ESD_DM","probe":null,"vias":[{"anti":850,"at":[23204,24850],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[15804,21950],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false}]},{"lines":[[[24097,21820],[24067,21850],1],[[24067,21850],[23204,21850],1],[[23204,21850],[19504,21850],4],[[19504,21850],[18504,20850],4],[[18504,20850],[17704,20850],1]],"net":"USB_ESD_DP","probe":null,"vias":[{"anti":850,"at":[23204,21850],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[18504,20850],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false}]},{"lines":[[[24097,26388],[24135,26350],1],[[24135,26350],[39150,26350],1],[[39150,26350],[39950,25550],1],[[39950,25550],[40550,25550],1]],"net":"USB_MCU_DM","probe":null,"vias":[]},{"lines":[[[24097,23370],[24550,23823],1],[[24550,23823],[24550,23850],1],[[24550,23850],[25350,24650],1],[[25350,24650],[38950,24650],1],[[38950,24650],[39450,25150],1],[[39450,25150],[39850,25150],1],[[39850,25150],[39950,25050],1],[[39950,25050],[40550,25050],1]],"net":"USB_MCU_DP","probe":null,"vias":[]},{"lines":[[[41250,32022],[41250,30250],1],[[38778,24050],[40550,24050],1],[[46750,21578],[46750,23350],1],[[42750,32022],[42750,30250],1],[[49222,24050],[47450,24050],1],[[42750,33844],[42750,30750],1],[[42750,30750],[43250,30250],1],[[22040,24663],[22040,22750],1],[[23975,34778],[24135,34938],1],[[24135,34938],[24135,36900],1],[[27000,34895],[27000,35795],1],[[27000,35795],[27300,36095],1],[[51151,40250],[49290,40250],1],[[46750,44150],[46750,45450],1],[[48020,38950],[48020,40250],1],[[23975,33878],[23975,34778],1],[[50251,40250],[51151,40250],1],[[41250,32922],[41250,32022],1],[[37878,24050],[38778,24050],1],[[46750,20678],[46750,21578],1],[[42750,31122],[42750,32022],1],[[48322,24050],[49222,24050],1],[[41850,33844],[42750,33844],1],[[27000,33995],[27000,34895],1],[[59331,13800],[59331,14700],1],[[59331,17245],[59331,18145],1],[[22040,23663],[22040,24663],1],[[37878,24050],[36628,24050],1]],"net":"V3V3","probe":[[36628,24050],1],"vias":[{"anti":850,"at":[46750,44150],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[48020,38950],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[23975,33878],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[50251,40250],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[41250,32922],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[37878,24050],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[46750,20678],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[42750,31122],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[48322,24050],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[41850,33844],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[27000,33995],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[59331,13800],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[59331,17245],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false},{"anti":850,"at":[22040,23663],"backdrill":null,"capped":false,"drill":"through","filled":false,"finished":250,"first":1,"land":650,"last":4,"nfp":[],"plate":25,"tool":300,"vip":false}]},{"lines":[[[19690,24350],[19690,22750],1],[[17633,25199],[17682,25150],1],[[17682,25150],[18890,25150],1],[[18890,25150],[19690,24350],1],[[19690,22750],[20115,22325],1],[[20115,22325],[20315,22325],1],[[20315,22325],[20490,22150],1],[[20490,22150],[20490,21450],1],[[20490,21450],[20390,21350],1],[[20390,21350],[20190,21350],1],[[20190,21350],[19690,20850],1],[[19690,20850],[19265,20425],1],[[19265,20425],[19229,20425],1],[[19229,20425],[18854,20050],1],[[18854,20050],[17354,20050],1],[[17354,20050],[17254,20150],1],[[17254,20150],[17254,20350],1],[[17254,20350],[16754,20850],1],[[6754,20850],[7054,20550],1],[[7054,20550],[7354,20550],1],[[7354,20550],[7854,20050],1],[[7854,20050],[16154,20050],1],[[16154,20050],[16254,20150],1],[[16254,20150],[16254,20350],1],[[16254,20350],[16754,20850],1],[[6754,20850],[6454,21150],1],[[6454,21150],[6154,21150],1],[[6154,21150],[5954,21350],1],[[5954,21350],[5954,25150],1],[[5954,25150],[6154,25350],1],[[6154,25350],[6454,25350],1],[[6454,25350],[6754,25650],1]],"net":"V5V_USB","probe":[[8604,20050],1],"vias":[]}],"key":"18a7b962ded1062e87e32cfb5ba52b3a6ef5cdbacaa2f54e5abc814503383da1","probes":[{"net":"GND","at":[3654,28950],"layer":4,"copper_um":500},{"net":"V3V3","at":[36628,24050],"layer":1,"copper_um":500},{"net":"V5V_USB","at":[8604,20050],"layer":1,"copper_um":500}]}]</script>
+<script>
+"use strict";
+const $=k=>document.getElementById(k), cv=$('view'), hud=$('hud'), hctx=hud.getContext('2d');
+const phaseName={placing:'布局候选',routing:'布线候选',ready:'已生成',hold:'工程待核',opened:'打开修订',preview:'修改预览',updated:'已提交',restored:'已撤销',rejected:'拒绝修改',file:'已载入',blank:'板框',place:'器件放置',route:'网络布线',end:'成板'};
+const layerHex=['#f0bc5e','#58c7ff','#f082ba','#89de7d','#c699f7','#ff8d6b','#9de3e0','#7da6f0'];
+const layerRgb=[[0.94,0.74,0.37],[0.35,0.78,1.0],[0.94,0.51,0.73],[0.54,0.87,0.49],[0.78,0.60,0.97],[1.0,0.55,0.42],[0.62,0.89,0.88],[0.49,0.65,0.94]];
+const THEMES={
+ black:{mask:'#0a0c10',maskTint:'#10141b',copper:'#192029',copperGlow:'#252f3c',viaMask:'#141a22',silk:'#eef3f7',core:[0.44,0.39,0.28],plane:[0.62,0.40,0.22]},
+ green:{mask:'#072f1e',maskTint:'#0c3e29',copper:'#12563a',copperGlow:'#1c724e',viaMask:'#0e452e',silk:'#f4f6ee',core:[0.54,0.49,0.34],plane:[0.64,0.42,0.24]},
+ blue:{mask:'#092244',maskTint:'#0e2e5c',copper:'#16427d',copperGlow:'#2059a6',viaMask:'#123668',silk:'#eef4fb',core:[0.50,0.46,0.34],plane:[0.62,0.42,0.25]},
+ red:{mask:'#4a0e15',maskTint:'#5e131c',copper:'#781c26',copperGlow:'#962632',viaMask:'#661620',silk:'#f7f3ee',core:[0.50,0.44,0.31],plane:[0.65,0.42,0.24]}
+};
+
+let anim=1,hist=[],records=[],pos=0,following=location.protocol==='http:',playing=false,film=false;
+let angle=-0.46,tilt=0.88,zoom=1.08,pan=[0,0],pick='',hits=[],cursor=0,dirty=false,stamp=0;
+let diff=null,sceneKey='',sceneCache=null;
+const mm=n=>n/1000, delta=(a,b)=>a.filter(x=>!b.has(x));
+
+// --- Linear Algebra Helpers (Column-Major 4x4) ---
+const V3={
+ sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+ add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],
+ cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+ dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+ norm:v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l]}
+};
+function m4Mul(a,b){
+ const o=new Float32Array(16);
+ for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+ return o;
+}
+function m4Persp(fov,aspect,near,far){
+ const f=1/Math.tan(fov/2),nf=1/(near-far),o=new Float32Array(16);
+ o[0]=f/aspect;o[5]=f;o[10]=(far+near)*nf;o[11]=-1;o[14]=2*far*near*nf;return o;
+}
+function m4LookAt(eye,center,up){
+ const f=V3.norm(V3.sub(center,eye)),s=V3.norm(V3.cross(f,up)),u=V3.cross(s,f);
+ return new Float32Array([s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],u[2],-f[2],0,-V3.dot(s,eye),-V3.dot(u,eye),V3.dot(f,eye),1]);
+}
+function projectPt(m,x,y,z,W,H){
+ const rx=m[0]*x+m[4]*y+m[8]*z+m[12], ry=m[1]*x+m[5]*y+m[9]*z+m[13];
+ const rz=m[2]*x+m[6]*y+m[10]*z+m[14], rw=m[3]*x+m[7]*y+m[11]*z+m[15];
+ if(rw<=1e-4)return null;
+ return [(rx/rw*0.5+0.5)*W,(0.5-ry/rw*0.5)*H,rz/rw,rw];
+}
+
+// --- Ear-Clipping Polygon Triangulator (Handles Concave Stepped PCIe Outlines & Key Notches) ---
+function cleanPoly(raw){
+ const pts=[];
+ for(const p of raw){
+  if(!pts.length||Math.hypot(p[0]-pts[pts.length-1][0],p[1]-pts[pts.length-1][1])>1e-5)pts.push([p[0],p[1]]);
+ }
+ if(pts.length>1&&Math.hypot(pts[0][0]-pts[pts.length-1][0],pts[0][1]-pts[pts.length-1][1])<1e-5)pts.pop();
+ let area=0;
+ for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];area+=a[0]*b[1]-b[0]*a[1]}
+ if(area<0)pts.reverse();
+ const out=[];
+ for(let i=0;i<pts.length;i++){
+  const a=pts[(i+pts.length-1)%pts.length],b=pts[i],c=pts[(i+1)%pts.length];
+  if(Math.abs((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]))>1e-6)out.push(b);
+ }
+ return out.length>=3?out:pts;
+}
+function ptInTri(p,a,b,c){
+ const c1=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);
+ const c2=(c[0]-b[0])*(p[1]-b[1])-(c[1]-b[1])*(p[0]-b[0]);
+ const c3=(a[0]-c[0])*(p[1]-c[1])-(a[1]-c[1])*(p[0]-c[0]);
+ return c1>=-1e-6&&c2>=-1e-6&&c3>=-1e-6;
+}
+function triangulate(poly){
+ const pts=cleanPoly(poly), idx=pts.map((_,i)=>i), tris=[];
+ let guard=pts.length*pts.length+16;
+ while(idx.length>3&&guard-->0){
+  let clipped=false;
+  for(let i=0;i<idx.length;i++){
+   const ia=idx[(i+idx.length-1)%idx.length], ib=idx[i], ic=idx[(i+1)%idx.length];
+   const a=pts[ia],b=pts[ib],c=pts[ic];
+   const cross=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+   if(cross<=1e-6)continue;
+   let ok=true;
+   for(let j=0;j<idx.length;j++){
+    const k=idx[j];if(k===ia||k===ib||k===ic)continue;
+    if(ptInTri(pts[k],a,b,c)){ok=false;break}
+   }
+   if(ok){tris.push([a,b,c]);idx.splice(i,1);clipped=true;break}
+  }
+  if(!clipped)break;
+ }
+ if(idx.length===3)tris.push([pts[idx[0]],pts[idx[1]],pts[idx[2]]]);
+ return {pts,tris};
+}
+
+// --- WebGL PBR Shader & Renderer Setup ---
+const gl=cv.getContext('webgl',{antialias:true,alpha:true,preserveDrawingBuffer:true})||cv.getContext('experimental-webgl',{antialias:true,alpha:true});
+let prog=null, loc={}, bufSolid=null, bufTop=null, bufBot=null, bufAtlas=null, bufAlpha=null;
+let texTop=null, texBot=null, texAtlas=null;
+const STRIDE=15; // pos(3) norm(3) col(4) uv(2) mat(3: rough, metal, emissive)
+
+const VS=`
+attribute vec3 aPos;
+attribute vec3 aNorm;
+attribute vec4 aCol;
+attribute vec2 aUV;
+attribute vec3 aMat;
+uniform mat4 uMVP;
+varying vec3 vPos;
+varying vec3 vNorm;
+varying vec4 vCol;
+varying vec2 vUV;
+varying vec3 vMat;
+void main(){
+ vPos=aPos;
+ vNorm=aNorm;
+ vCol=aCol;
+ vUV=aUV;
+ vMat=aMat;
+ gl_Position=uMVP*vec4(aPos,1.0);
+}`;
+
+const FS=`
+precision highp float;
+varying vec3 vPos;
+varying vec3 vNorm;
+varying vec4 vCol;
+varying vec2 vUV;
+varying vec3 vMat;
+uniform vec3 uEye;
+uniform float uHasTex;
+uniform sampler2D uTex;
+uniform vec2 uBoardZ;
+uniform float uAlpha;
+
+vec3 studioEnv(vec3 R, float rough){
+ float h=clamp(R.z*0.5+0.5,0.0,1.0);
+ vec3 sky=mix(vec3(0.07,0.10,0.14),vec3(0.32,0.40,0.49),smoothstep(0.35,0.95,h));
+ // Twin studio overhead softbox strips + rim panel
+ float sb1=smoothstep(0.68-rough*0.25,0.95,dot(R,normalize(vec3(0.45,-0.55,0.70))));
+ float sb2=smoothstep(0.62-rough*0.25,0.94,dot(R,normalize(vec3(-0.68,0.42,0.60))));
+ float sb3=smoothstep(0.72-rough*0.20,0.96,dot(R,normalize(vec3(-0.15,0.78,0.52))));
+ return sky + vec3(1.15,1.08,0.98)*sb1*0.95 + vec3(0.55,0.72,0.92)*sb2*0.65 + vec3(0.85,0.92,1.0)*sb3*0.55;
+}
+
+void main(){
+ vec4 tex=uHasTex>0.5?texture2D(uTex,vUV):vec4(1.0);
+ vec4 base=vec4(tex.rgb*vCol.rgb,tex.a*vCol.a*uAlpha);
+ if(base.a<0.015)discard;
+ vec3 N=normalize(vNorm);
+ if(!gl_FrontFacing)N=-N;
+ vec3 V=normalize(uEye-vPos);
+ float rough=clamp(vMat.x,0.06,0.98);
+ float metal=clamp(vMat.y,0.0,1.0);
+ float emis=vMat.z;
+
+ // Modulate roughness/metalness automatically on textured ENIG gold pads & matte mask
+ if(uHasTex>0.5 && metal<0.05){
+  float goldness=smoothstep(0.22,0.48,(tex.r+tex.g*0.85)*0.5-tex.b)*smoothstep(0.42,0.68,tex.r);
+  float silkness=smoothstep(0.76,0.90,min(tex.r,min(tex.g,tex.b)));
+  metal=max(metal,goldness*0.88);
+  rough=mix(rough,0.16,goldness);
+  rough=mix(rough,0.72,silkness);
+ }
+
+ vec3 F0=mix(vec3(0.045),base.rgb,metal);
+ vec3 diffCol=base.rgb*(1.0-metal*0.90);
+ float shininess=mix(180.0,10.0,rough*rough);
+ float specNorm=(shininess+8.0)*0.022;
+
+ vec3 L1=normalize(vec3(0.50,-0.58,0.68));
+ vec3 L2=normalize(vec3(-0.74,0.40,0.54));
+ vec3 L3=normalize(vec3(-0.22,0.82,0.34));
+ vec3 L4=normalize(vec3(0.18,-0.26,-0.94));
+
+ vec3 col=vec3(0.0);
+ // 4 studio lights
+ vec3 lDir[4]; lDir[0]=L1; lDir[1]=L2; lDir[2]=L3; lDir[3]=L4;
+ vec3 lCol[4];
+ lCol[0]=vec3(1.18,1.12,1.03);
+ lCol[1]=vec3(0.46,0.58,0.74);
+ lCol[2]=vec3(0.58,0.68,0.80);
+ lCol[3]=vec3(0.36,0.42,0.50);
+
+ float ndv=max(dot(N,V),0.001);
+ vec3 F=F0+(1.0-F0)*pow(1.0-ndv,4.0);
+
+ for(int i=0;i<4;i++){
+  vec3 L=lDir[i];
+  float ndl=max(dot(N,L),0.0);
+  if(ndl>0.0){
+   vec3 H=normalize(L+V);
+   float ndh=max(dot(N,H),0.0);
+   float spec=pow(ndh,shininess)*specNorm*(1.0-rough*0.65);
+   col+=(diffCol*ndl*0.82 + F*spec*ndl)*lCol[i];
+  }
+ }
+
+ // Hemisphere ambient + procedural studio softbox reflections
+ vec3 hemi=mix(vec3(0.06,0.08,0.11),vec3(0.16,0.19,0.24),N.z*0.5+0.5);
+ vec3 env=studioEnv(reflect(-V,N),rough);
+ float envAmt=(1.0-rough*0.72)*mix(0.24,0.96,metal);
+ col+=diffCol*hemi + env*F*envAmt;
+
+ // Subtle grounded contact occlusion right where components meet PCB face
+ float distTop=abs(vPos.z-uBoardZ.y);
+ float distBot=abs(vPos.z-uBoardZ.x);
+ float nearFace=min(distTop,distBot);
+ float ao=mix(0.84,1.0,smoothstep(0.0,1.2,nearFace)+abs(N.z)*0.85);
+ col*=clamp(ao,0.82,1.0);
+
+ // Emissive LEDs / highlights
+ col+=base.rgb*emis*1.85;
+
+ // Filmic ACES-like tone map + gamma
+ col=(col*(2.48*col+0.03))/(col*(2.38*col+0.58)+0.14);
+ col=pow(clamp(col,0.0,1.0),vec3(1.0/2.15));
+ gl_FragColor=vec4(col,base.a);
+}`;
+
+function initGL(){
+ if(!gl){$('badge').textContent='WebGL 不可用';return false}
+ const compile=(type,src)=>{
+  const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+  return s;
+ };
+ prog=gl.createProgram();
+ gl.attachShader(prog,compile(gl.VERTEX_SHADER,VS));
+ gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,FS));
+ gl.linkProgram(prog);
+ if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
+ for(const a of ['aPos','aNorm','aCol','aUV','aMat'])loc[a]=gl.getAttribLocation(prog,a);
+ for(const u of ['uMVP','uEye','uHasTex','uTex','uBoardZ','uAlpha'])loc[u]=gl.getUniformLocation(prog,u);
+ bufSolid=gl.createBuffer();bufTop=gl.createBuffer();bufBot=gl.createBuffer();bufAtlas=gl.createBuffer();bufAlpha=gl.createBuffer();
+ texTop=gl.createTexture();texBot=gl.createTexture();texAtlas=gl.createTexture();
+ return true;
+}
+
+// --- Dynamic Mesh Builder ---
+class Mesh{
+ constructor(cap=8192){this.d=new Float32Array(cap*STRIDE);this.n=0}
+ grow(need){
+  if((this.n+need)*STRIDE<=this.d.length)return;
+  let cap=this.d.length;while(cap<(this.n+need)*STRIDE)cap*=2;
+  const nxt=new Float32Array(cap);nxt.set(this.d);this.d=nxt;
+ }
+ v(p,n,c,uv,m){
+  this.grow(1);
+  let i=this.n*STRIDE,d=this.d;
+  d[i]=p[0];d[i+1]=p[1];d[i+2]=p[2];
+  d[i+3]=n[0];d[i+4]=n[1];d[i+5]=n[2];
+  d[i+6]=c[0];d[i+7]=c[1];d[i+8]=c[2];d[i+9]=c[3]??1;
+  d[i+10]=uv[0];d[i+11]=uv[1];
+  d[i+12]=m[0];d[i+13]=m[1];d[i+14]=m[2]||0;
+  this.n++;
+ }
+ tri(a,b,c,n,col,mat,uva=[0,0],uvb=[0,0],uvc=[0,0]){
+  if(!n)n=V3.norm(V3.cross(V3.sub(b,a),V3.sub(c,a)));
+  this.v(a,n,col,uva,mat);this.v(b,n,col,uvb,mat);this.v(c,n,col,uvc,mat);
+ }
+ quad(a,b,c,d,col,mat,uva=[0,0],uvb=[1,0],uvc=[1,1],uvd=[0,1]){
+  const n=V3.norm(V3.cross(V3.sub(b,a),V3.sub(c,a)));
+  this.tri(a,b,c,n,col,mat,uva,uvb,uvc);
+  this.tri(a,c,d,n,col,mat,uva,uvc,uvd);
+ }
+ // Local-space prism/frustum transformed by fn(u,v,z) -> [x,y,z]
+ prism(xf,u0,v0,u1,v1,z0,z1,col,mat,taper=0,topCol=null,sideCol=null){
+  const a0=u0,b0=v0,a1=u1,b1=v1;
+  const ta0=u0+taper,tb0=v0+taper,ta1=u1-taper,tb1=v1-taper;
+  const p0=xf(a0,b0,z0),p1=xf(a1,b0,z0),p2=xf(a1,b1,z0),p3=xf(a0,b1,z0);
+  const q0=xf(ta0,tb0,z1),q1=xf(ta1,tb0,z1),q2=xf(ta1,tb1,z1),q3=xf(ta0,tb1,z1);
+  const sc=sideCol||col, tc=topCol||col;
+  const flip=z1<z0;
+  const Q=(x,y,z,w,c)=>flip?this.quad(w,z,y,x,c,mat):this.quad(x,y,z,w,c,mat);
+  Q(p0,p1,q1,q0,sc);Q(p1,p2,q2,q1,sc);Q(p2,p3,q3,q2,sc);Q(p3,p0,q0,q3,sc);
+  Q(q0,q1,q2,q3,tc);Q(p3,p2,p1,p0,sc);
+ }
+ // Chamfered IC / Inductor / Heatsink body (3-tier bevel for realistic studio edge glints!)
+ bevelBody(xf,w,h,z0,z1,col,mat,bevXY=0.14,bevZ=0.14,topMat=null,sideCol=null){
+  const hw=w/2,hh=h/2,dz=z1-z0,sg=Math.sign(dz)||1,az=Math.abs(dz);
+  const bz=Math.min(az*0.26,bevZ)*sg, bxy=Math.min(Math.min(w,h)*0.12,bevXY);
+  if(az<0.28||bxy<0.02){this.prism(xf,-hw,-hh,hw,hh,z0,z1,col,mat,0,null,sideCol);return}
+  const zm1=z0+bz*0.55, zm2=z1-bz;
+  const sc=sideCol||col;
+  // Lower subtle taper, crisp mid band, chamfered upper lip
+  const ring=(r,z)=>[xf(-hw+r,-hh+r,z),xf(hw-r,-hh+r,z),xf(hw-r,hh-r,z),xf(-hw+r,hh-r,z)];
+  const r0=ring(bxy*0.35,z0), r1=ring(0,zm1), r2=ring(0,zm2), r3=ring(bxy,z1);
+  const flip=dz<0;
+  const connect=(A,B,c,m)=>{
+   for(let i=0;i<4;i++){const j=(i+1)%4;
+    if(flip)this.quad(B[i],B[j],A[j],A[i],c,m);else this.quad(A[i],A[j],B[j],B[i],c,m);
+   }
+  };
+  connect(r0,r1,sc,mat);connect(r1,r2,sc,mat);connect(r2,r3,col,topMat||mat);
+  if(flip){this.quad(r3[3],r3[2],r3[1],r3[0],col,topMat||mat);this.quad(r0[0],r0[1],r0[2],r0[3],sc,mat)}
+  else{this.quad(r3[0],r3[1],r3[2],r3[3],col,topMat||mat);this.quad(r0[3],r0[2],r0[1],r0[0],sc,mat)}
+ }
+ // Cylinder / frustum along Z in local space
+ cyl(xf,cu,cv,z0,z1,r0,r1,segs,col,mat,capTop=true,capBot=true){
+  const flip=z1<z0;
+  const ring=(r,z)=>{const a=[];for(let i=0;i<segs;i++){const t=i/segs*Math.PI*2;a.push(xf(cu+Math.cos(t)*r,cv+Math.sin(t)*r,z))}return a};
+  const A=ring(r0,z0),B=ring(r1,z1),cA=xf(cu,cv,z0),cB=xf(cu,cv,z1);
+  for(let i=0;i<segs;i++){
+   const j=(i+1)%segs;
+   if(flip)this.quad(B[i],B[j],A[j],A[i],col,mat);else this.quad(A[i],A[j],B[j],B[i],col,mat);
+   if(capTop){if(flip)this.tri(cB,B[j],B[i],null,col,mat);else this.tri(cB,B[i],B[j],null,col,mat)}
+   if(capBot){if(flip)this.tri(cA,A[i],A[j],null,col,mat);else this.tri(cA,A[j],A[i],null,col,mat)}
+  }
+ }
+ // Horizontal cylinder / sphere-ish ball for BGA solder balls & MLCC fillets
+ ball(xf,cu,cv,cz,r,col,mat){
+  const segs=8,rings=4;
+  for(let j=0;j<rings;j++){
+   const t0=(j/rings-0.5)*Math.PI,t1=((j+1)/rings-0.5)*Math.PI;
+   const r0=Math.cos(t0)*r,z0=cz+Math.sin(t0)*r,r1=Math.cos(t1)*r,z1=cz+Math.sin(t1)*r;
+   for(let i=0;i<segs;i++){
+    const a0=i/segs*Math.PI*2,a1=(i+1)/segs*Math.PI*2;
+    const p0=xf(cu+Math.cos(a0)*r0,cv+Math.sin(a0)*r0,z0),p1=xf(cu+Math.cos(a1)*r0,cv+Math.sin(a1)*r0,z0);
+    const p2=xf(cu+Math.cos(a1)*r1,cv+Math.sin(a1)*r1,z1),p3=xf(cu+Math.cos(a0)*r1,cv+Math.sin(a0)*r1,z1);
+    if(j>0)this.tri(p0,p1,p2,null,col,mat);
+    if(j<rings-1)this.tri(p0,p2,p3,null,col,mat);
+   }
+  }
+ }
+ // Bent S-curve gull-wing lead from body edge (u0,v0,zMid) to pad foot (u1,v1,0.03)
+ gullLead(xf,u0,v0,zMid,u1,v1,leadW,col,mat){
+  const du=u1-u0,dv=v1-v0,len=Math.hypot(du,dv)||1;
+  const tx=du/len,ty=dv/len,nx=-ty*leadW/2,ny=tx*leadW/2,t=0.11;
+  const pts=[
+   [u0,v0,zMid],
+   [u0+du*0.30,v0+dv*0.30,zMid],
+   [u0+du*0.58,v0+dv*0.58,0.12],
+   [u1+tx*0.12,v1+ty*0.12,0.04]
+  ];
+  for(let k=0;k<pts.length-1;k++){
+   const [ax,ay,az]=pts[k],[bx,by,bz]=pts[k+1];
+   const aL=xf(ax-nx,ay-ny,az+t),aR=xf(ax+nx,ay+ny,az+t),bL=xf(bx-nx,by-ny,bz+t),bR=xf(bx+nx,by+ny,bz+t);
+   const aLb=xf(ax-nx,ay-ny,az),aRb=xf(ax+nx,ay+ny,az),bLb=xf(bx-nx,by-ny,bz),bRb=xf(bx+nx,by+ny,bz);
+   this.quad(aL,bL,bR,aR,col,mat);
+   this.quad(aLb,aRb,bRb,bLb,col,mat);
+   this.quad(aL,aLb,bLb,bL,col,mat);
+   this.quad(aR,bR,bRb,aRb,col,mat);
+  }
+ }
+ data(){return this.d.subarray(0,this.n*STRIDE)}
+}
+
+// --- Shared Procedural Laser-Marking Atlas (1024x1024, 8x8 grid of 128x128 tiles) ---
+class DecalAtlas{
+ constructor(){
+  this.cv=document.createElement('canvas');this.cv.width=1024;this.cv.height=1024;
+  this.ctx=this.cv.getContext('2d');this.ctx.clearRect(0,0,1024,1024);
+  this.map=new Map();this.next=0;
+ }
+ tile(key,drawFn){
+  if(this.map.has(key))return this.map.get(key);
+  if(this.next>=64)return null;
+  const idx=this.next++, gx=idx%8, gy=(idx/8)|0, x=gx*128, y=gy*128;
+  const c=this.ctx;
+  c.save();c.beginPath();c.rect(x,y,128,128);c.clip();c.translate(x,y);
+  drawFn(c);
+  c.restore();
+  const uv=[gx/8+2/1024,gy/8+2/1024,(gx+1)/8-2/1024,(gy+1)/8-2/1024];
+  this.map.set(key,uv);return uv;
+ }
+}
+
+function addDecalQuad(mesh,xf,w,h,z,uv,tint=[1,1,1,1],mat=[0.42,0.06,0]){
+ if(!uv)return;
+ const hw=w/2,hh=h/2,[u0,v0,u1,v1]=uv;
+ const p0=xf(-hw,-hh,z),p1=xf(hw,-hh,z),p2=xf(hw,hh,z),p3=xf(-hw,hh,z);
+ mesh.quad(p0,p1,p2,p3,tint,mat,[u0,v1],[u1,v1],[u1,v0],[u0,v0]);
+}
+
+// --- High-DPI PCB Face Texture Generator (Top L1 & Bottom L8) ---
+function paintFaceTexture(f,faceLayer,parts,opts){
+ const b=f.b,[w,h]=b.size.map(mm),L=b.copper.length;
+ const theme=THEMES[opts.theme]||THEMES.black;
+ const pxPerMm=Math.min(24,Math.max(10,Math.floor(1920/Math.max(w,h))));
+ const tw=Math.max(256,Math.min(2048,Math.round(w*pxPerMm)));
+ const th=Math.max(256,Math.min(2048,Math.round(h*pxPerMm)));
+ const canvas=document.createElement('canvas');canvas.width=tw;canvas.height=th;
+ const c=canvas.getContext('2d');
+ const sx=tw/w, sy=th/h;
+ const poly=(b.outline?.length>=3?b.outline:[[0,0],[b.size[0],0],[b.size[0],b.size[1]],[0,b.size[1]]]).map(p=>[mm(p[0]),mm(p[1])]);
+
+ c.save();
+ // Clip strictly to stepped board outline polygon (keeps milled key notch & cutouts clean!)
+ c.beginPath();
+ poly.forEach(([x,y],i)=>{const px=x*sx,py=(h-y)*sy;i?c.lineTo(px,py):c.moveTo(px,py)});
+ c.closePath();
+ c.clip();
+
+ // 1. Base matte soldermask + subtle fiberglass micro-weave sheen
+ const grad=c.createLinearGradient(0,0,tw,th);
+ grad.addColorStop(0,theme.maskTint);
+ grad.addColorStop(0.5,theme.mask);
+ grad.addColorStop(1,theme.maskTint);
+ c.fillStyle=grad;c.fillRect(0,0,tw,th);
+
+ // Subtle woven FR4 / soldermask micro-texture
+ c.fillStyle='rgba(255,255,255,0.018)';
+ for(let y=0;y<th;y+=6)c.fillRect(0,y,tw,1);
+ for(let x=0;x<tw;x+=6)c.fillRect(x,0,1,th);
+
+ // Transform into board mm coordinates (origin bottom-left, Y up)
+ c.save();
+ c.translate(0,th);c.scale(sx,-sy);
+
+ // 2. Copper trace relief under soldermask (or bright inspection colors when net/diff/heat active)
+ const net=opts.net, hot=opts.changes, showHeat=opts.heat&&!!f.thermal?.hotspots?.length;
+ const inspectMode=!!(net||hot||showHeat||opts.layer);
+ c.lineCap='round';c.lineJoin='round';
+ for(const r of f.lines){
+  if(r.l!==faceLayer)continue;
+  const active=!net||net===r.net;
+  const a=r.a.map(mm), z=r.z.map(mm), lw=Math.max(0.11,mm(r.w));
+  if(film&&playing&&diff?.wire?.has(r.key)){z[0]=a[0]+anim*(z[0]-a[0]);z[1]=a[1]+anim*(z[1]-a[1])}
+  const widened=showHeat&&f.thermal.widened?.[r.net]?.includes(r.edge);
+  if(!inspectMode){
+   // Realistic embossed trace under matte soldermask (dark shadow edge + satin copper highlight)
+   c.globalAlpha=0.85;c.strokeStyle='rgba(0,0,0,0.28)';c.lineWidth=lw+0.09;
+   c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(z[0],z[1]);c.stroke();
+   c.globalAlpha=0.92;c.strokeStyle=theme.copper;c.lineWidth=lw;
+   c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(z[0],z[1]);c.stroke();
+   c.globalAlpha=0.45;c.strokeStyle=theme.copperGlow;c.lineWidth=lw*0.42;
+   c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(z[0],z[1]);c.stroke();
+  }else{
+   c.globalAlpha=active?0.96:0.16;
+   c.strokeStyle='#05131c';c.lineWidth=lw+0.12;
+   c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(z[0],z[1]);c.stroke();
+   c.strokeStyle=widened?'#ff4a4a':hot&&diff?.wire?.has(r.key)?'#ff9447':net===r.net?'#fff36e':layerHex[(faceLayer-1)%layerHex.length];
+   c.lineWidth=lw;
+   c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(z[0],z[1]);c.stroke();
+  }
+ }
+ c.globalAlpha=1;
+
+ // 3. Vias (tented or subtle ENIG annular rings with crisp drill holes)
+ for(const v of f.vias){
+  if(faceLayer<(v.first||1)||faceLayer>(v.last||L))continue;
+  const [vx,vy]=v.at.map(mm), rl=mm(v.land||550)/2, rd=mm(v.finished||250)/2;
+  c.globalAlpha=net&&v.net!==net?0.22:1;
+  c.beginPath();c.arc(vx,vy,rl,0,Math.PI*2);
+  c.fillStyle=hot&&diff?.wire?.has(v.key)?'#ff9349':net===v.net?'#fff275':!inspectMode?theme.viaMask:'#d4b05d';
+  c.fill();
+  c.strokeStyle=!inspectMode?'rgba(218,184,96,0.34)':'rgba(255,230,150,0.5)';c.lineWidth=0.05;c.stroke();
+  c.beginPath();c.arc(vx,vy,rd,0,Math.PI*2);c.fillStyle='#080d12';c.fill();
+ }
+ c.globalAlpha=1;
+
+ // 4. Gleaming ENIG Gold SMD Pads, BGA Lands & PCIe Gold Fingers
+ for(const item of parts){
+  for(const pin of item.pins){
+   if(faceLayer!==item.layer&&!pin.land.pth_um)continue;
+   const hi=net&&pin.net===net;
+   const gx=pin.x,gy=pin.y,pw=pin.sx,ph=pin.sy;
+   // Subtle soldermask opening dark halo
+   c.fillStyle='rgba(0,0,0,0.32)';
+   if(pin.land.rect===false){c.beginPath();c.arc(gx,gy,Math.min(pw,ph)/2+0.06,0,Math.PI*2);c.fill()}
+   else c.fillRect(gx-pw/2-0.05,gy-ph/2-0.05,pw+0.10,ph+0.10);
+   // Rich ENIG gold pad
+   c.fillStyle=hi?'#fff87a':'#dfb248';
+   if(pin.land.rect===false){
+    c.beginPath();c.arc(gx,gy,Math.min(pw,ph)/2,0,Math.PI*2);c.fill();
+    c.fillStyle=hi?'#ffffc4':'#f3d47c';
+    c.beginPath();c.arc(gx,gy,Math.min(pw,ph)*0.32,0,Math.PI*2);c.fill();
+   }else{
+    c.fillRect(gx-pw/2,gy-ph/2,pw,ph);
+    // Metallic gold bevel highlight
+    c.fillStyle=hi?'#ffffbd':'#f4d884';
+    c.fillRect(gx-pw*0.36,gy-ph*0.36,pw*0.72,ph*0.72);
+   }
+   if(pin.land.pth_um){
+    c.beginPath();c.arc(gx,gy,mm(pin.land.pth_um[1])/2,0,Math.PI*2);c.fillStyle='#091018';c.fill();
+   }
+  }
+ }
+
+ // 5. M3 NPTH Mounting Holes with ENIG Gold Ground Collar + 8 Radial Stitching Vias
+ for(const [at,dia] of b.npth||[]){
+  const [mx,my]=at.map(mm), r=mm(dia)/2;
+  c.beginPath();c.arc(mx,my,r+1.15,0,Math.PI*2);c.fillStyle='#dbb04a';c.fill();
+  c.beginPath();c.arc(mx,my,r+0.88,0,Math.PI*2);c.strokeStyle='#f4da89';c.lineWidth=0.14;c.stroke();
+  for(let k=0;k<8;k++){
+   const a=k*Math.PI/4;
+   c.beginPath();c.arc(mx+Math.cos(a)*(r+0.62),my+Math.sin(a)*(r+0.62),0.16,0,Math.PI*2);
+   c.fillStyle='#0e141a';c.fill();
+  }
+  c.beginPath();c.arc(mx,my,r,0,Math.PI*2);c.fillStyle='#070c11';c.fill();
+ }
+
+ // 6. Crisp Commercial Silkscreen (Verified Gerber f.silk + Component Courtyard Outlines & Pin-1 Markers)
+ if(opts.silk&&(!film||f.phase==='end')){
+  c.strokeStyle=theme.silk;c.fillStyle=theme.silk;
+  if(faceLayer===1){
+   for(const [x,y,first,u,v] of f.silk){
+    if(u!=null){c.lineWidth=0.17;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()}
+    else{c.beginPath();c.arc(x,y,first?0.28:0.09,0,Math.PI*2);c.fill()}
+   }
+  }
+  // Subtle industrial silkscreen component outlines, corner ticks, pin-1 chevrons
+  c.globalAlpha=0.74;c.lineWidth=0.12;
+  for(const item of parts){
+   if(item.layer!==faceLayer||item.cls==='edge')continue;
+   const {x,y,dx,dy}=item, pad=0.18;
+   const x0=x-dx/2-pad,y0=y-dy/2-pad,x1=x+dx/2+pad,y1=y+dy/2+pad;
+   const tk=Math.min(1.4,Math.min(dx,dy)*0.26);
+   c.beginPath();
+   // Clean industrial corner brackets instead of cluttering pads
+   c.moveTo(x0,y0+tk);c.lineTo(x0,y0);c.lineTo(x0+tk,y0);
+   c.moveTo(x1-tk,y0);c.lineTo(x1,y0);c.lineTo(x1,y0+tk);
+   c.moveTo(x1,y1-tk);c.lineTo(x1,y1);c.lineTo(x1-tk,y1);
+   c.moveTo(x0+tk,y1);c.lineTo(x0,y1);c.lineTo(x0,y1-tk);
+   c.stroke();
+   // Pin-1 silkscreen dot for multi-pin ICs
+   if(item.pins.length>=4){
+    const p0=item.pins[0],vx=p0.x-x,vy=p0.y-y,vl=Math.hypot(vx,vy)||1;
+    c.beginPath();c.arc(x+vx/vl*(Math.min(dx,dy)*0.5+0.48),y+vy/vl*(Math.min(dx,dy)*0.5+0.48),0.22,0,Math.PI*2);c.fill();
+   }
+  }
+  // Subtle board silkscreen identification text on Top L1
+  if(faceLayer===1&&w>=50){
+   c.save();
+   c.scale(1,-1);
+   c.fillStyle=theme.silk;c.globalAlpha=0.68;
+   c.font='600 1.45px Consolas,monospace';
+   c.fillText('AI-EDA '+L+'L ENIG  '+(f.rev?String(f.rev).slice(0,8).toUpperCase():'REV-A'),w-28,-(h-2.5));
+   c.restore();
+  }
+  c.globalAlpha=1;
+ }
+
+ // 7. Optional Thermal Hotspot Heatmap Overlay
+ if(showHeat){
+  for(const hs of f.thermal.hotspots){
+   if(hs.layer!==faceLayer)continue;
+   const [hx,hy]=hs.at.map(mm), ratio=Math.min(1.25,Math.max(0.35,hs.rise_k/(f.thermal.limit_k||30)));
+   const rad=Math.max(6,Math.min(w,h)*0.24*ratio);
+   const g=c.createRadialGradient(hx,hy,0.4,hx,hy,rad);
+   g.addColorStop(0,'rgba(255,48,32,0.78)');
+   g.addColorStop(0.38,'rgba(255,148,38,0.46)');
+   g.addColorStop(0.75,'rgba(255,220,64,0.16)');
+   g.addColorStop(1,'rgba(255,220,64,0)');
+   c.fillStyle=g;c.fillRect(hx-rad,hy-rad,rad*2,rad*2);
+  }
+ }
+
+ c.restore();
+ c.restore();
+ return canvas;
+}
+
+function uploadTexture(tex,canvas){
+ gl.bindTexture(gl.TEXTURE_2D,tex);
+ gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
+}
+
+// --- Component Classification & Multi-Part Procedural 3D Models ---
+function classifyPart(p,pins){
+ const id=p.id.split('_').pop(), kind=(p.package?.kind||'').toUpperCase(), mpn=(p.mpn||'').toUpperCase();
+ const cstyle=(p.package?.source?.connector_style||'').toLowerCase();
+ if(cstyle==='edge_finger'||/PCIE.?EDGE|EDGE.?FINGER/.test(kind))return 'edge';
+ if(/M2.?KEY|M2.?NVME|NGFF/.test(kind)||/M2.?NVME|NGFF/.test(mpn))return 'm2_slot';
+ if(/CR2032|COIN|BATT/.test(kind)||/CR2032|BS-7/.test(mpn)||/^BT_/.test(p.id))return 'coin_batt';
+ if(/HDMI/.test(kind)||/HDMI/.test(mpn))return 'hdmi';
+ if(/RJ45|MAGJACK/.test(kind)||/RJ45/.test(mpn))return 'rj45';
+ if(/USBA.?DUAL|USB3.?DUAL|USB2.?DUAL/.test(kind)||/USBA.?DUAL|USB3.?STACK|USB2.?STACK/.test(mpn))return 'usba_dual';
+ if(/USB.?C|USBC/.test(kind)||/USB4105|USBC/.test(mpn))return 'usbc';
+ if(/FPC.?ZIF|MIPI.?CSI|MIPI.?DSI|PCIE.?FPC/.test(kind)||/FPC.?ZIF|MIPI.?FPC|PCIE.?FPC/.test(mpn))return 'fpc_zif';
+ if(/RF.?SHIELD|WIFI.?BT|RF.?CAN/.test(kind)||/CYW43|WIFI.?RF/.test(mpn))return 'rf_can';
+ if(/MICROSD|MICRO[_-]?SD|TF[_-]?CARD|SD[_-]?SLOT|DM3AT|DM3D/.test(kind)||/DM3AT|DM3D|MICROSD|104031|503398/.test(mpn))return 'microsd';
+ if(/RPI.?GPIO|GPIO.?40|HAT.?40/.test(kind)||/RPI.?GPIO|GPIO-40P/.test(mpn))return 'hat_40p';
+ if(/TACT|PTS645|PWR.?BTN|SW[_-]?TACT|B3U/.test(kind)||/PTS645|TACT|PWR-BTN|B3U-1000|TL3305/.test(mpn))return 'tact_btn';
+ if(/PHOENIX[_-]?PT|PHOENIX[_-]?MCV|PHOENIX/.test(kind)||/^(?:19846\d\d|18436\d\d|17256\d\d|17257\d\d)$/.test(mpn))return 'phoenix_term';
+ if(/JST[_-]?XH/.test(kind)||/^[BS]\d+B-XH-A/.test(mpn))return 'jst_xh';
+ if(/ATX|MOLEX.?4|PWR.?4P/.test(kind)||/ATX.?4P|MOLEX-39/.test(mpn))return 'atx4';
+ if(/FAN.?4P|PWM.?FAN|KK.?254/.test(kind)||/FAN-4P|47053/.test(mpn))return 'fan4';
+ if(cstyle==='shielded_io'||/DP.?CONN|SFP/.test(kind))return 'shield_io';
+ if(cstyle==='tag_connect'||/TC2030|SWD.?PAD/.test(kind))return 'tag';
+ if(cstyle==='smd_jst'||/JST.?GH|JST.?SH|PICOBLADE/.test(kind))return 'jst';
+ if(cstyle==='power_pad'||/PWR.?PAD|LUG|XT30|XT60/.test(kind))return 'pwr_pad';
+ if(/^TS[WM]/.test(kind))return 'header';
+ if(kind==='PHOENIX-PT'||kind==='PHOENIX-MCV'||kind==='JST-XH')return 'terminal';
+ if(/FBGA|DDR3|DDR4|LPDDR/.test(kind)||/MT41K|MT53E|W632G|DDR/.test(mpn))return 'dram';
+ if(pins.length>=100||/BGA|FTG\d+/.test(kind))return 'bga';
+ if(/IND|NR40|SRR|XAL|XEL|CDRH|SHIELD/.test(kind)||/^L[_0-9]/.test(p.id)||/NR4018/.test(mpn))return 'inductor';
+ if(/OSC|XO|XTAL|DSC1001/.test(kind)||/^Y[_0-9]/.test(p.id))return 'osc';
+ if(/LQFP|TQFP|QFP/.test(kind))return 'lqfp';
+ if(/SOIC|SOP|TSSOP|MSOP/.test(kind))return 'soic';
+ if(/SOT23|SOT-23|SOT223|SC70/.test(kind))return 'sot';
+ if(/QFN|DFN|WSON|TDSON|VQFN/.test(kind))return 'qfn';
+ if(/LED/.test(kind)||/^D[_0-9]/.test(p.id)||/LTST/.test(mpn))return 'led';
+ if(pins.length===2&&(/^C/.test(id)||/^C0\d|^C1\d|^C2\d/.test(kind)))return 'mlcc';
+ if(pins.length===2&&(/^R/.test(id)||/^R0\d|^R1\d|^R2\d/.test(kind)))return 'res';
+ if(pins.length===2)return 'mlcc';
+ return 'ic';
+}
+
+function drawLaserLabel(c,line1,line2,opts={}){
+ c.fillStyle=opts.bg||'rgba(24,28,33,0)';
+ if(opts.fillBg){c.fillStyle=opts.bg;c.fillRect(0,0,128,128)}
+ if(opts.dot){
+  c.beginPath();c.arc(20,20,opts.dotR||8,0,Math.PI*2);
+  c.fillStyle=opts.dotColor||'#cfd6dc';c.fill();
+ }
+ if(opts.logo){
+  // Subtle geometric silicon die mark
+  c.strokeStyle='rgba(205,214,222,0.55)';c.lineWidth=3;
+  c.strokeRect(14,14,100,100);
+  c.fillStyle='#d9b85c';
+  c.beginPath();c.moveTo(14,32);c.lineTo(32,14);c.lineTo(14,14);c.closePath();c.fill();
+ }
+ c.fillStyle=opts.fg||'#cfd8df';
+ c.textAlign='center';c.textBaseline='middle';
+ if(line2){
+  c.font=opts.f1||'700 19px Consolas,monospace';c.fillText(line1,64,52);
+  c.font=opts.f2||'600 14px Consolas,monospace';c.fillText(line2,64,78);
+  if(opts.line3){c.font='500 11px Consolas,monospace';c.fillStyle='rgba(190,205,215,0.72)';c.fillText(opts.line3,64,100)}
+ }else{
+  c.font=opts.f1||'700 42px Consolas,monospace';c.fillText(line1,64,66);
+ }
+}
+
+function addComponentMesh(solid,alpha,decalMesh,atlas,item,zFace,opts){
+ const {p,pins,side,cls,high}=item;
+ const a=p.rot*Math.PI/180, ca=Math.cos(a), sa=Math.sin(a);
+ const body=p.package?.body||[1200,900];
+ const bw=mm(body[0]), bh=mm(body[1]), ht=mm(p.package?.height||900);
+ const [ax,ay]=p.at.map(mm), [ox,oy]=(p.package?.body_offset||[0,0]).map(mm);
+ const bx=opts.cx, by=opts.cy;
+ // Local frame: u along package X, v along package Y, z local height ABOVE mounting face
+ const xf=(u,v,zl)=>[
+  ax+(u+ox)*side*ca-(v+oy)*sa-bx,
+  ay+(v+oy)*ca+(u+ox)*side*sa-by,
+  zFace+side*zl
+ ];
+ // Pin-origin local frame (without body_offset)
+ const xfp=(u,v,zl)=>[
+  ax+u*side*ca-v*sa-bx,
+  ay+v*ca+u*side*sa-by,
+  zFace+side*zl
+ ];
+ const sel=pick===p.id;
+ const onNet=opts.net&&pins.some(q=>q.net===opts.net);
+ const dim=opts.net&&!onNet;
+ const mesh=dim?alpha:solid;
+ const aMul=dim?0.24:1;
+ const tint=(rgb,a=aMul)=>sel?[Math.min(1,rgb[0]*1.18+0.18),Math.min(1,rgb[1]*1.18+0.16),Math.min(1,rgb[2]*0.9),a]:high?[Math.min(1,rgb[0]*0.7+0.35),rgb[1]*0.55+0.18,rgb[2]*0.35,a]:[rgb[0],rgb[1],rgb[2],a];
+
+ // Material presets: [roughness, metalness, emissive]
+ const M_IC=[0.54,0.06,0], M_CER=[0.22,0.08,0], M_RES=[0.30,0.04,0];
+ const M_GOLD=[0.16,0.94,0], M_TIN=[0.20,0.92,0], M_STEEL=[0.26,0.88,0], M_ALU=[0.34,0.82,0];
+ const M_FERRITE=[0.62,0.10,0], M_PLASTIC=[0.46,0.04,0], M_SUB=[0.42,0.08,0];
+ const C_IC=tint([0.13,0.145,0.165]), C_IC_S=tint([0.09,0.10,0.12]);
+ const C_GOLD=tint([0.92,0.74,0.30]), C_TIN=tint([0.82,0.85,0.88]), C_STEEL=tint([0.74,0.78,0.82]);
+
+ // --- 1. PCIe Edge Gold Fingers (32 raised beveled ENIG gold blades per face!) ---
+ if(cls==='edge'){
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]),pw=mm(pin.land.size?.[0]||600)*0.94,ph=mm(pin.land.size?.[1]||3800)*0.98;
+   const hiPin=opts.net&&pin.net===opts.net;
+   const pc=hiPin?[1,0.96,0.45,aMul]:C_GOLD;
+   mesh.prism(xfp,u-pw/2,v-ph/2,u+pw/2,v+ph/2,0.0,0.09,pc,hiPin?[0.18,0.8,0.45]:M_GOLD,0.03);
+  }
+  return;
+ }
+
+ // --- 2. BGA FPGA (Solder Balls + BT Interposer + Beveled Die Package + Laser Text + Optional Finned Heatsink) ---
+ if(cls==='bga'){
+  const ballZ=0.34, subZ=0.42, dieZ=Math.max(0.95,ht-ballZ-subZ);
+  // Perimeter visible solder balls (outer 2 rows so it looks real from low grazing angles without bloating triangle count!)
+  const ballR=0.22;
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   if(Math.abs(u)>bw*0.36||Math.abs(v)>bh*0.36){
+    mesh.cyl(xfp,u,v,0.0,ballZ,ballR*0.86,ballR,6,C_TIN,M_TIN,false,false);
+   }
+  }
+  // Organic emerald-green BT interposer substrate
+  mesh.bevelBody(xf,bw*0.97,bh*0.97,ballZ,ballZ+subZ,tint([0.08,0.28,0.20]),M_SUB,0.10,0.06,null,tint([0.05,0.20,0.14]));
+  // Gold Pin-1 corner triangle on substrate
+  const gp0=xf(-bw*0.46,bh*0.46,ballZ+subZ+0.02),gp1=xf(-bw*0.35,bh*0.46,ballZ+subZ+0.02),gp2=xf(-bw*0.46,bh*0.35,ballZ+subZ+0.02);
+  mesh.tri(gp0,gp1,gp2,null,C_GOLD,M_GOLD);
+  // Beveled matte charcoal molded silicon package OR brushed metallic IHS heatspreader (e.g. Broadcom SoC)
+  const isIHS=/BCM27|SOC_IHS/i.test(p.mpn+' '+(p.package?.kind||''));
+  const dw=bw*0.86,dh=bh*0.86,zTop=ballZ+subZ+dieZ;
+  if(isIHS){
+   // Stepped metallic brushed stainless-steel Integrated Heat Spreader (Broadcom SoC iconic silver lid!)
+   mesh.bevelBody(xf,dw*1.04,dh*1.04,ballZ+subZ,ballZ+subZ+0.42,tint([0.72,0.76,0.80]),M_STEEL,0.22,0.16);
+   mesh.bevelBody(xf,dw*0.92,dh*0.92,ballZ+subZ+0.42,zTop+0.45,tint([0.82,0.85,0.89]),[0.20,0.92,0],0.26,0.18);
+   const mpnParts=p.mpn.split('-');
+   const uv=atlas.tile('ihs:'+p.mpn,c=>drawLaserLabel(c,mpnParts[0]||p.mpn,'QUAD A76 · 64B',{dot:true,dotColor:'#424a52',fg:'#242b33',f1:'700 20px Consolas,monospace',f2:'600 13px Consolas,monospace',line3:'BROADCOM IHS'}));
+   addDecalQuad(decalMesh,xf,dw*0.82,dh*0.82,zTop+0.48,uv,[1,1,1,aMul],[0.24,0.80,0]);
+   return;
+  }
+  mesh.bevelBody(xf,dw,dh,ballZ+subZ,zTop,C_IC,M_IC,0.34,0.28,null,C_IC_S);
+  // Crisp laser-etched BGA SoC / FPGA top decal
+  const mpnParts=p.mpn.split('-');
+  const subTxt=/XC7A/.test(p.mpn)?'ARTIX-7 · TAIWAN':/IMX|RK35|SOC|AM6/.test(p.mpn)?'INDUSTRIAL SOC':'BGA · ENIG';
+  const uv=atlas.tile('bga:'+p.mpn,c=>drawLaserLabel(c,mpnParts[0]||p.mpn,mpnParts.slice(1).join('-')||'BGA256',{logo:true,f1:'700 18px Consolas,monospace',f2:'600 14px Consolas,monospace',line3:subTxt}));
+  addDecalQuad(decalMesh,xf,dw*0.88,dh*0.88,zTop+0.025,uv,[1,1,1,aMul],[0.48,0.06,0]);
+
+  // Toggleable Extruded Black-Anodized Aluminum Finned Heatsink!
+  if(opts.heatsink&&bw>=12&&!dim){
+   const padH=0.35, baseH=1.75, finH=5.8, hw=bw*0.96, hh=bh*0.96;
+   const z0=zTop, z1=z0+padH, z2=z1+baseH, z3=z2+finH;
+   // Grey silicone TIM thermal pad
+   mesh.prism(xf,-dw*0.46,-dh*0.46,dw*0.46,dh*0.46,z0,z1,[0.48,0.52,0.56,1],[0.78,0.02,0],0.04);
+   // Machined anodized black aluminum baseplate
+   const cAlu=[0.14,0.16,0.19,1], cAluTip=[0.22,0.25,0.29,1];
+   mesh.bevelBody(xf,hw,hh,z1,z2,cAlu,M_ALU,0.25,0.22);
+   // 10 extruded parallel cooling fins (running East-West along airflow path!)
+   const nFins=10, finT=0.58, span=hh*0.90;
+   for(let k=0;k<nFins;k++){
+    const fv=-span/2+k*(span/(nFins-1));
+    mesh.prism(xf,-hw*0.48,fv-finT/2,hw*0.48,fv+finT/2,z2,z3,cAlu,M_ALU,0.09,cAluTip,cAlu);
+   }
+   // Cross-cut airflow channel relief notch in middle fins + 2 stainless retention spring clips
+   const clipC=[0.78,0.81,0.85,1];
+   for(const sx of [-1,1]){
+    mesh.cyl(xf,sx*(hw*0.44),sx*(hh*0.44),z1,z2+0.85,0.85,0.72,10,clipC,M_STEEL);
+    mesh.cyl(xf,sx*(hw*0.44),sx*(hh*0.44),z2+0.85,z2+1.25,0.45,0.45,8,[0.55,0.58,0.62,1],M_STEEL);
+   }
+  }
+  return;
+ }
+
+ // --- 3. Shielded RJ45 MagJack (True Hollow Stepped 8P8C Faceplate + Deep Cavity + Slotted Gold Spring Comb + Recessed LEDs) ---
+ if(cls==='rj45'){
+  const H=Math.max(9.5,ht), wall=0.68, fThick=0.52;
+  const overhang=(opts.bracket&&!opts.exploded&&p.rot===270&&ax-bh/2>0&&ax-bh/2<4.5)?(ax-bh/2+0.25):0;
+  const vf=-bh/2-overhang, vr=bh/2;
+  const cSh=tint([0.76,0.80,0.84]), cShD=tint([0.52,0.56,0.60]), cCav=tint([0.035,0.04,0.05]), cPbt=tint([0.09,0.10,0.12]);
+  // Outer 5-wall brushed nickel-silver stainless EMI cage (completely hollow inside!)
+  mesh.prism(xf,-bw/2,vf,-bw/2+wall,vr,0.05,H,cSh,M_STEEL,0.04);        // left outer wall
+  mesh.prism(xf,bw/2-wall,vf,bw/2,vr,0.05,H,cSh,M_STEEL,0.04);          // right outer wall
+  mesh.prism(xf,-bw/2,vr-wall,bw/2,vr,0.05,H,cShD,M_STEEL,0.04);        // closed rear wall
+  mesh.prism(xf,-bw/2,vf,bw/2,vr,H-wall,H,cSh,M_STEEL,0.06);            // top roof
+  mesh.prism(xf,-bw/2,vf,bw/2,vr,0.05,0.80,cShD,M_STEEL);               // bottom floor
+  // Subtle slim stamped top EMI grounding leaf tabs (0.14mm thin, not chunky blocks!)
+  for(const u of [-4.0,0,4.0]){
+   mesh.prism(xf,u-0.85,vf+1.4,u+0.85,vf+4.0,H,H+0.14,C_TIN,M_STEEL,0.04);
+  }
+  // True Stepped 8P8C Modular Jack Front Faceplate with real 4-sided steel LED window cutouts!
+  const mw=Math.min(bw*0.76,11.8), kw=6.4, lw=3.6;
+  const zFloor=0.80, zTop=H-wall;
+  const zMainTop=zFloor+(zTop-zFloor)*0.64, zMidTop=zMainTop+(zTop-zMainTop)*0.48;
+  const ledX0=-bw/2+1.25, ledX1=-bw/2+3.55, ledZ0=Math.max(zMainTop+0.25,H-2.85), ledZ1=H-1.10;
+  // Left & Right front stainless faceplate panels with crisp rectangular LED cutouts (zero occlusion!)
+  for(const s of [-1,1]){
+   const xOut=s<0?-bw/2+wall:bw/2-wall, xM=s*mw/2, xK=s*kw/2, xL=s*lw/2;
+   const xLa=s<0?ledX0:-ledX1, xLb=s<0?ledX1:-ledX0;
+   const span=(a,b,za,zb)=>{if(Math.abs(b-a)>0.02&&zb>za+0.02)mesh.prism(xf,Math.min(a,b),vf,Math.max(a,b),vf+fThick,za,zb,cSh,M_STEEL,0.02)};
+   span(xOut,xM,zFloor,ledZ0);          // lower cheek below LED
+   span(xOut,s<0?xLa:xLb,ledZ0,zTop);   // outer frame strip beside LED
+   span(xLa,xLb,ledZ1,zTop);            // thin top bridge above LED
+   span(xM,xK,zMainTop,ledZ0);          // middle 8P8C step shoulder below LED
+   span(s<0?xLb:xLa,xK,ledZ0,zTop);     // inner frame between LED and step shoulder
+   span(xK,xL,zMidTop,zTop);            // upper latch keyway shoulder
+  }
+  // Molded black PBT inner cavity liners framing the deep hollow stepped 8P8C tunnel (vf+fThick .. vr-wall)
+  const pbtD=vr-wall-1.2;
+  mesh.prism(xf,-bw/2+wall,vf+fThick,-mw/2,vr-wall,zFloor,zTop,cPbt,M_PLASTIC);
+  mesh.prism(xf,mw/2,vf+fThick,bw/2-wall,vr-wall,zFloor,zTop,cPbt,M_PLASTIC);
+  mesh.prism(xf,-mw/2,vf+fThick,-kw/2,pbtD,zMainTop,zTop,cPbt,M_PLASTIC);
+  mesh.prism(xf,kw/2,vf+fThick,mw/2,pbtD,zMainTop,zTop,cPbt,M_PLASTIC);
+  mesh.prism(xf,-kw/2,vf+fThick,-lw/2,pbtD,zMidTop,zTop,cPbt,M_PLASTIC);
+  mesh.prism(xf,lw/2,vf+fThick,kw/2,pbtD,zMidTop,zTop,cPbt,M_PLASTIC);
+  // Deep dark rear backplate INSIDE the hollow jack (8+ mm deep behind front face!)
+  mesh.prism(xf,-mw/2,vr-2.2,mw/2,vr-wall,zFloor,zTop,cCav,[0.92,0,0]);
+  // Inner slotted matte-black contact comb block + 8 gleaming 3D gold spring contact fingers rising inside deep cavity!
+  mesh.prism(xf,-4.6,vf+3.6,4.6,vr-2.0,zFloor,zFloor+1.55,cPbt,M_PLASTIC,0.06);
+  for(let k=0;k<8;k++){
+   const ku=-3.57+k*1.02;
+   mesh.prism(xf,ku-0.16,vf+1.8,ku+0.16,vf+4.6,zFloor+0.15,zFloor+1.65,C_GOLD,M_GOLD,0.03);
+   mesh.prism(xf,ku-0.16,vf+4.0,ku+0.16,vf+6.4,zFloor+1.35,zFloor+2.85,C_GOLD,M_GOLD,0.03);
+  }
+  // Twin recessed glowing RJ45 Link (emerald green) & Activity (amber) LED light pipes seated cleanly inside steel cutouts!
+  mesh.prism(xf,ledX0+0.06,vf+0.06,ledX1-0.06,vf+0.90,ledZ0+0.06,ledZ1-0.06,[0.16,0.96,0.42,aMul],[0.14,0.05,0.78]);
+  mesh.prism(xf,-ledX1+0.06,vf+0.06,-ledX0-0.06,vf+0.90,ledZ0+0.06,ledZ1-0.06,[1.0,0.68,0.12,aMul],[0.14,0.05,0.72]);
+  // Under-body / rear solder tails
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   mesh.prism(xfp,u-0.24,v-0.24,u+0.24,v+0.24,0.0,0.42,C_TIN,M_TIN);
+  }
+  return;
+ }
+
+ // --- 4. Shielded USB-C Receptacle (True Hollow 5-Wall Brushed-Steel Oval Shell + Suspended Gold-Contact Tongue) ---
+ if(cls==='usbc'){
+  const shellH=Math.min(Math.max(2.85,ht-0.16),3.18), shellW=Math.min(bw,8.94), z0=0.16, wall=0.36;
+  const overhang=(opts.bracket&&!opts.exploded&&p.rot===270&&ax-bh/2>0&&ax-bh/2<5.0)?(ax-bh/2+0.25):0;
+  const vf=-bh*0.48-overhang;
+  // Stop shell cleanly ahead of rear SMT signal pads so gull-wing leads are cleanly visible!
+  const maxPinV=pins.length?Math.max(...pins.map(q=>mm(q.raw[1]))):bh*0.35;
+  const vr=Math.min(bh*0.36,maxPinV-0.65);
+  const cSh=C_STEEL, cShD=tint([0.52,0.56,0.60]), cCav=tint([0.03,0.035,0.045]);
+  // 5-wall hollow stainless steel shell (completely OPEN at front -Y mouth!)
+  mesh.prism(xf,-shellW/2,vf,shellW/2,vr,z0,z0+wall,cShD,M_STEEL,0.06);                       // bottom floor
+  mesh.prism(xf,-shellW/2,vf,shellW/2,vr,z0+shellH-wall,z0+shellH,cSh,M_STEEL,0.08);          // top roof
+  mesh.prism(xf,-shellW/2,vf,-shellW/2+wall,vr,z0+wall,z0+shellH-wall,cSh,M_STEEL,0.06);      // left wall
+  mesh.prism(xf,shellW/2-wall,vf,shellW/2,vr,z0+wall,z0+shellH-wall,cSh,M_STEEL,0.06);        // right wall
+  mesh.prism(xf,-shellW/2+wall,vr-0.48,shellW/2-wall,vr,z0+wall,z0+shellH-wall,cShD,M_STEEL); // closed rear wall
+  // 4-piece hollow front flared bezel rim (never blocks the open mouth!)
+  const rim=0.14, vf0=vf-0.20, vf1=vf+0.12;
+  mesh.prism(xf,-shellW/2-rim,vf0,shellW/2+rim,vf1,z0-0.06,z0+wall,C_TIN,M_STEEL,0.04);
+  mesh.prism(xf,-shellW/2-rim,vf0,shellW/2+rim,vf1,z0+shellH-wall,z0+shellH+0.06,C_TIN,M_STEEL,0.04);
+  mesh.prism(xf,-shellW/2-rim,vf0,-shellW/2+wall,vf1,z0+wall,z0+shellH-wall,C_TIN,M_STEEL,0.04);
+  mesh.prism(xf,shellW/2-wall,vf0,shellW/2+rim,vf1,z0+wall,z0+shellH-wall,C_TIN,M_STEEL,0.04);
+  // 4 inner corner oval fillets framing the iconic rounded USB-C pill aperture
+  const cr=0.42;
+  for(const sx of [-1,1])for(const sz of [0,1]){
+   const cx0=sx<0?-shellW/2+wall:shellW/2-wall-cr, cz0=sz===0?z0+wall:z0+shellH-wall-cr;
+   mesh.prism(xf,cx0,vf-0.02,cx0+cr,vf+1.4,cz0,cz0+cr,cShD,M_STEEL,0.06);
+  }
+  // Deep dark recessed interior backplate inside the hollow stainless tube
+  mesh.prism(xf,-shellW/2+wall,vr-1.3,shellW/2-wall,vr-0.48,z0+wall,z0+shellH-wall,cCav,[0.90,0,0]);
+  // Central matte-black LCP mid-plate tongue suspended cleanly INSIDE the hollow mouth + gleaming gold contacts!
+  const tz0=z0+shellH*0.42, tz1=z0+shellH*0.58;
+  mesh.prism(xf,-shellW*0.35,vf+0.35,shellW*0.35,vr-0.48,tz0,tz1,tint([0.11,0.12,0.14]),M_PLASTIC,0.03);
+  for(let k=0;k<10;k++){
+   const ku=-shellW*0.28+k*(shellW*0.56/9);
+   mesh.prism(xf,ku-0.11,vf+0.45,ku+0.11,vf+2.2,tz1,tz1+0.06,C_GOLD,M_GOLD);
+   mesh.prism(xf,ku-0.11,vf+0.45,ku+0.11,vf+2.2,tz0-0.06,tz0,C_GOLD,M_GOLD);
+  }
+  // 4 stainless shield hold-down legs + clean rear SMT gull-wing leads onto pads
+  for(const sx of [-1,1])for(const vy of [vf+1.4,vr-0.9]){
+   mesh.prism(xf,sx*shellW*0.49-0.22,vy-0.48,sx*shellW*0.49+0.22,vy+0.48,0,z0+0.65,C_TIN,M_TIN);
+  }
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   mesh.gullLead(xfp,u,vr-0.08,0.52,u,v+0.25,0.28,C_TIN,M_TIN);
+  }
+  return;
+ }
+
+ // --- 4B. Shielded HDMI / Micro-HDMI Type-D Receptacle (True Hollow 5-Wall Trapezoidal Shell + Accurate Height!) ---
+ if(cls==='hdmi'){
+  const isMicro=/MICRO.?HDMI|HDMI.?D/i.test(p.mpn+' '+(p.package?.kind||''))||bw<10.0;
+  const shellW=isMicro?Math.min(bw,6.65):Math.min(bw,15.0);
+  const shellH=isMicro?Math.max(2.75,Math.min(ht,3.15)):Math.max(5.5,ht);
+  const z0=0.14, wall=isMicro?0.34:0.52;
+  const vf=-bh*0.48;
+  const maxPinV=pins.length?Math.max(...pins.map(q=>mm(q.raw[1]))):bh*0.35;
+  const vr=Math.min(bh*0.36,maxPinV-0.65);
+  const cSh=C_STEEL, cShD=tint([0.52,0.56,0.60]), cCav=tint([0.03,0.035,0.045]);
+  // 5-wall hollow brushed stainless shell (completely OPEN at front -Y face!)
+  mesh.prism(xf,-shellW/2,vf,shellW/2,vr,z0,z0+wall,cShD,M_STEEL,0.04);                       // bottom floor
+  mesh.prism(xf,-shellW/2,vf,shellW/2,vr,z0+shellH-wall,z0+shellH,cSh,M_STEEL,0.06);          // top roof
+  mesh.prism(xf,-shellW/2,vf,-shellW/2+wall,vr,z0+wall,z0+shellH-wall,cSh,M_STEEL,0.04);      // left wall
+  mesh.prism(xf,shellW/2-wall,vf,shellW/2,vr,z0+wall,z0+shellH-wall,cSh,M_STEEL,0.04);        // right wall
+  mesh.prism(xf,-shellW/2+wall,vr-0.48,shellW/2-wall,vr,z0+wall,z0+shellH-wall,cShD,M_STEEL); // closed rear wall
+  // 4-piece hollow front flared bezel flange around mouth
+  const rim=isMicro?0.14:0.22, vf0=vf-0.18, vf1=vf+0.12;
+  mesh.prism(xf,-shellW/2-rim,vf0,shellW/2+rim,vf1,z0-0.05,z0+wall,C_TIN,M_STEEL,0.04);
+  mesh.prism(xf,-shellW/2-rim,vf0,shellW/2+rim,vf1,z0+shellH-wall,z0+shellH+0.06,C_TIN,M_STEEL,0.04);
+  mesh.prism(xf,-shellW/2-rim,vf0,-shellW/2+wall,vf1,z0+wall,z0+shellH-wall,C_TIN,M_STEEL,0.04);
+  mesh.prism(xf,shellW/2-wall,vf0,shellW/2+rim,vf1,z0+wall,z0+shellH-wall,C_TIN,M_STEEL,0.04);
+  // Signature HDMI inward bottom-corner trapezoidal shoulders (clearly distinguishes HDMI from USB-C!)
+  const stepW=shellW*0.12, stepH=shellH*0.24;
+  mesh.prism(xf,-shellW/2+wall,vf-0.02,-shellW/2+wall+stepW,vf+1.6,z0+wall,z0+wall+stepH,cShD,M_STEEL,0.04);
+  mesh.prism(xf,shellW/2-wall-stepW,vf-0.02,shellW/2-wall,vf+1.6,z0+wall,z0+wall+stepH,cShD,M_STEEL,0.04);
+  // Deep dark recessed interior backplate inside hollow shell
+  mesh.prism(xf,-shellW/2+wall,vr-1.2,shellW/2-wall,vr-0.48,z0+wall,z0+shellH-wall,cCav,[0.90,0,0]);
+  // Central matte-black LCP contact wafer suspended INSIDE hollow mouth + gleaming gold contacts!
+  const tz0=z0+shellH*0.44, tz1=z0+shellH*0.58;
+  mesh.prism(xf,-shellW*0.33,vf+0.34,shellW*0.33,vr-0.48,tz0,tz1,tint([0.11,0.12,0.14]),M_PLASTIC,0.02);
+  const nPins=isMicro?9:10;
+  for(let k=0;k<nPins;k++){
+   const ku=-shellW*0.27+k*(shellW*0.54/(nPins-1));
+   mesh.prism(xf,ku-0.10,vf+0.44,ku+0.10,vf+2.0,tz1,tz1+0.06,C_GOLD,M_GOLD);
+   mesh.prism(xf,ku-0.10,vf+0.44,ku+0.10,vf+2.0,tz0-0.06,tz0,C_GOLD,M_GOLD);
+  }
+  // 4 hold-down tabs + clean rear SMT gull-wing signal leads onto pads
+  for(const sx of [-1,1])for(const vy of [vf+1.2,vr-0.7]){
+   mesh.prism(xf,sx*shellW*0.49-0.20,vy-0.42,sx*shellW*0.49+0.20,vy+0.42,0,z0+0.60,C_TIN,M_TIN);
+  }
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   mesh.gullLead(xfp,u,vr-0.08,0.48,u,v+0.25,0.26,C_TIN,M_TIN);
+  }
+  return;
+ }
+
+ // --- 4C. M.2 NVMe M-Key Horizontal Slot Connector ---
+ if(cls==='m2_slot'){
+  const H=Math.max(4.2,ht);
+  const cBlk=tint([0.09,0.10,0.12]), cCav=tint([0.03,0.035,0.045]);
+  // Slotted matte-black LCP connector body
+  mesh.bevelBody(xf,bw*0.98,bh*0.96,0.06,H,cBlk,M_PLASTIC,0.18,0.12);
+  // Front card-edge insertion slot opening along local -Y face
+  mesh.prism(xf,-bw*0.44,-bh*0.50,bw*0.44,-bh*0.18,H*0.34,H*0.72,cCav,[0.86,0,0]);
+  // Polarization Key-M solid bridge barrier inside right-third of slot
+  mesh.prism(xf,bw*0.18,-bh*0.50,bw*0.26,-bh*0.16,H*0.30,H*0.76,cBlk,M_PLASTIC);
+  // Gleaming gold spring contact teeth along slot edge
+  for(let k=0;k<18;k++){
+   const ku=-bw*0.40+k*(bw*0.80/17);
+   if(ku>bw*0.16&&ku<bw*0.28)continue;
+   mesh.prism(xf,ku-0.14,-bh*0.46,ku+0.14,-bh*0.22,H*0.36,H*0.48,C_GOLD,M_GOLD);
+   mesh.prism(xf,ku-0.14,-bh*0.46,ku+0.14,-bh*0.22,H*0.62,H*0.70,C_GOLD,M_GOLD);
+  }
+  // Dual stainless hold-down side clips + rear gull-wing SMT pins
+  for(const sx of [-1,1]){
+   mesh.prism(xf,sx*bw*0.47-0.45,-bh*0.35,sx*bw*0.47+0.45,bh*0.35,0.0,H*0.55,C_STEEL,M_STEEL,0.06);
+  }
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   mesh.gullLead(xfp,u,v-0.6,0.48,u,v+0.35,0.28,C_TIN,M_TIN);
+  }
+  const uv=atlas.tile('m2:nvme',c=>drawLaserLabel(c,'M.2 NVMe','KEY-M · PCIe',{f1:'700 18px Consolas,monospace',f2:'600 13px Consolas,monospace',fg:'#d5dde5'}));
+  addDecalQuad(decalMesh,xf,bw*0.58,bh*0.60,H+0.025,uv,[1,1,1,aMul],[0.52,0.04,0]);
+  return;
+ }
+
+ // --- 4D. CR2032 CMOS RTC Coin Cell Battery Holder (Silver Lithium Cell + Black Retainer + Steel Clip) ---
+ if(cls==='coin_batt'){
+  const rCell=Math.min(bw,bh)*0.43, H=Math.max(4.8,ht);
+  const cBlk=tint([0.09,0.10,0.12]);
+  // Molded black circular-walled holder tray
+  mesh.cyl(xf,0,0,0.04,1.1,rCell+1.15,rCell+1.05,24,cBlk,M_PLASTIC);
+  mesh.prism(xf,-bw*0.48,-bh*0.26,bw*0.48,bh*0.26,0.04,1.35,cBlk,M_PLASTIC,0.12);
+  // Gleaming brushed-silver CR2032 lithium coin cell!
+  mesh.cyl(xf,0,0,1.1,H-0.55,rCell,rCell*0.97,28,[0.84,0.87,0.90,aMul],[0.18,0.92,0]);
+  // Spring-steel positive retainer clip spanning across the top
+  mesh.prism(xf,-bw*0.14,-rCell-1.0,bw*0.14,rCell+1.0,H-0.55,H,C_STEEL,M_STEEL,0.08);
+  mesh.prism(xf,-bw*0.14,-rCell-1.25,bw*0.14,-rCell-0.55,0.0,H,C_TIN,M_TIN,0.04);
+  mesh.prism(xf,-bw*0.14,rCell+0.55,bw*0.14,rCell+1.25,0.0,H,C_TIN,M_TIN,0.04);
+  // Crisp etched CR2032 3V marking on the silver coin top
+  const uv=atlas.tile('batt:cr2032',c=>drawLaserLabel(c,'+ CR2032','3V LITHIUM',{fg:'#252b32',f1:'700 22px Consolas,monospace',f2:'600 14px Consolas,monospace'}));
+  addDecalQuad(decalMesh,xf,rCell*1.35,rCell*1.35,H-0.52,uv,[1,1,1,aMul],[0.24,0.75,0]);
+  return;
+ }
+
+ // --- 4E. 4-Pin ATX 12V Power Input (Cream Mini-Fit Jr. 2x2 Shrouded Cells + Latch + Brass Pins) ---
+ if(cls==='atx4'){
+  const H=Math.max(8.8,ht), cCrm=tint([0.93,0.91,0.85]), cCav=tint([0.16,0.16,0.17]);
+  mesh.bevelBody(xf,bw*0.96,bh*0.96,0.08,H,cCrm,M_PLASTIC,0.22,0.14);
+  // 2x2 recessed cell cavities + heavy gold square power posts
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   mesh.prism(xfp,u-1.35,v-1.35,u+1.35,v+1.35,H-3.6,H+0.03,cCav,[0.75,0.02,0]);
+   mesh.prism(xfp,u-0.46,v-0.46,u+0.46,v+0.46,0.3,H-0.55,C_GOLD,M_GOLD,0.06);
+  }
+  // Locking latch lug on back face
+  mesh.prism(xf,-2.2,bh*0.44,2.2,bh*0.54,H*0.45,H*0.88,cCrm,M_PLASTIC,0.08);
+  return;
+ }
+
+ // --- 4F. 4-Pin Shrouded PWM CPU Fan Header ---
+ if(cls==='fan4'){
+  const H=Math.max(8.5,ht), cBlk=tint([0.11,0.12,0.14]);
+  mesh.prism(xf,-bw*0.48,-bh*0.46,bw*0.48,bh*0.46,0.05,2.4,cBlk,M_PLASTIC,0.08);
+  // Tall rear polarization shroud blade (classic 4-pin PWM fan guide wall)
+  mesh.prism(xf,-bw*0.46,bh*0.18,bw*0.46,bh*0.46,2.4,H,cBlk,M_PLASTIC,0.08);
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   mesh.prism(xfp,u-0.31,v-0.31,u+0.31,v+0.31,2.0,H-0.4,C_GOLD,M_GOLD,0.05);
+  }
+  return;
+ }
+
+ // --- 4G. DDR3L / LPDDR4X SDRAM FBGA Memory Package ---
+ if(cls==='dram'){
+  const H=Math.max(1.2,ht);
+  const _dm=p.mpn+' '+(p.package?.kind||'');const subLbl=/DDR5|MT60B|H5CG|K4RAH/i.test(_dm)?'DDR5-5600':/LPDDR4|MT53E/i.test(_dm)?'LPDDR4X-4267':'DDR3L-1600';
+  mesh.bevelBody(xf,bw*0.95,bh*0.95,0.16,0.40,tint([0.08,0.28,0.20]),M_SUB,0.08,0.05);
+  mesh.bevelBody(xf,bw*0.90,bh*0.90,0.40,H,C_IC,M_IC,0.20,0.18,null,C_IC_S);
+  const tag=p.mpn.replace(/-.*/,'').slice(0,11);
+  const uv=atlas.tile('dram:'+tag,c=>drawLaserLabel(c,tag,subLbl,{dot:true,f1:'700 18px Consolas,monospace',f2:'600 13px Consolas,monospace'}));
+  addDecalQuad(decalMesh,xf,bw*0.84,bh*0.82,H+0.025,uv,[1,1,1,aMul],[0.48,0.06,0]);
+  return;
+ }
+
+ // --- 4H. Stacked Dual-Port Shielded USB-A Cage (Deep Hollow Bays + Realistic Slim Recessed Blue/Black Tongues + Gold Contacts) ---
+ if(cls==='usba_dual'){
+  const H=Math.max(14.5,ht), wall=0.62;
+  const vf=-bh/2, vr=bh/2;
+  const isUSB3=/USB3/i.test(p.mpn+' '+p.id+' '+(p.package?.kind||''));
+  const tongueCol=isUSB3?tint([0.05,0.42,0.92]):tint([0.11,0.12,0.14]);
+  const cSh=tint([0.77,0.81,0.85]), cShD=tint([0.55,0.59,0.63]), cCav=tint([0.03,0.035,0.045]);
+  // Outer 5-wall brushed nickel cage + solid center septum dividing lower & upper 5.2mm USB-A bays
+  const zDiv0=H*0.44, zDiv1=H*0.56;
+  mesh.prism(xf,-bw/2,vf,-bw/2+wall,vr,0.05,H,cSh,M_STEEL,0.04);        // left wall
+  mesh.prism(xf,bw/2-wall,vf,bw/2,vr,0.05,H,cSh,M_STEEL,0.04);          // right wall
+  mesh.prism(xf,-bw/2,vr-wall,bw/2,vr,0.05,H,cShD,M_STEEL,0.04);        // rear wall
+  mesh.prism(xf,-bw/2,vf,bw/2,vr,H-wall,H,cSh,M_STEEL,0.06);            // top roof
+  mesh.prism(xf,-bw/2,vf,bw/2,vr,0.05,0.95,cShD,M_STEEL);               // bottom floor
+  mesh.prism(xf,-bw/2+wall,vf,bw/2-wall,vr,zDiv0,zDiv1,cSh,M_STEEL);    // sturdy center septum between ports
+  // 4-piece folded front steel flange collar around open dual-bay face
+  const rim=0.16, vf0=vf-0.14, vf1=vf+0.12;
+  mesh.prism(xf,-bw/2-rim,vf0,bw/2+rim,vf1,0.05,0.95,C_TIN,M_STEEL,0.04);
+  mesh.prism(xf,-bw/2-rim,vf0,bw/2+rim,vf1,H-wall,H+0.10,C_TIN,M_STEEL,0.04);
+  mesh.prism(xf,-bw/2-rim,vf0,-bw/2+wall,vf1,0.95,H-wall,C_TIN,M_STEEL,0.04);
+  mesh.prism(xf,bw/2-wall,vf0,bw/2+rim,vf1,0.95,H-wall,C_TIN,M_STEEL,0.04);
+  // Subtle slim stamped top EMI leaf tabs (0.14mm thin)
+  for(const u of [-3.6,0,3.6])mesh.prism(xf,u-0.75,vf+1.4,u+0.75,vf+3.8,H,H+0.14,C_TIN,M_STEEL,0.04);
+  // Lower & Upper USB-A 10mm deep hollow bays + SLIM 1.45mm recessed wafer tongue near upper half + gold contact strips!
+  for(const [zLo,zHi] of [[0.95,zDiv0],[zDiv1,H-wall]]){
+   // Deep dark rear backplate inside bay (9+ mm deep behind front edge!)
+   mesh.prism(xf,-bw/2+wall,vr-2.2,bw/2-wall,vr-wall,zLo,zHi,cCav,[0.92,0,0]);
+   // Subtle stamped floor retention spring ribs inside each bay
+   for(const su of [-3.4,3.4]){
+    mesh.prism(xf,su-0.55,vf+1.4,su+0.55,vf+4.6,zLo,zLo+0.24,C_TIN,M_STEEL,0.04);
+   }
+   // Slim authentic ~1.45mm thick plastic tongue recessed 1.15mm inside the steel hood, leaving ample dark plug gap below!
+   const tz1=zHi-0.55, tz0=tz1-1.45;
+   mesh.prism(xf,-bw*0.41,vf+1.15,bw*0.41,vr-2.0,tz0,tz1,tongueCol,M_PLASTIC,0.06);
+   // 4 gleaming flat gold USB 2.0 contact strips along underside of tongue
+   for(let k=0;k<4;k++){
+    const ku=-3.3+k*2.20;
+    mesh.prism(xf,ku-0.36,vf+2.0,ku+0.36,vf+5.4,tz0-0.12,tz0+0.02,C_GOLD,M_GOLD);
+   }
+   // Additional 5 front-row recessed gold SuperSpeed contacts on USB 3.0 tongues!
+   if(isUSB3){
+    for(let k=0;k<5;k++){
+     const ku=-3.6+k*1.80;
+     mesh.prism(xf,ku-0.22,vf+1.25,ku+0.22,vf+1.85,tz0-0.10,tz0+0.02,C_GOLD,M_GOLD);
+    }
+   }
+  }
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   mesh.prism(xfp,u-0.24,v-0.24,u+0.24,v+0.24,0.0,0.40,C_TIN,M_TIN);
+  }
+  return;
+ }
+
+ // --- 4I. Commercial Low-Profile FPC ZIF Ribbon Connector (Open Ribbon Slot + Rear Flip-Lock + Exposed SMT Leads) ---
+ if(cls==='fpc_zif'){
+  const H=Math.max(2.6,ht), cCrm=tint([0.92,0.90,0.84]), cBlk=tint([0.09,0.10,0.12]), cCav=tint([0.04,0.045,0.055]);
+  const maxPinV=pins.length?Math.max(...pins.map(q=>mm(q.raw[1]))):bh*0.32;
+  const vf=-bh*0.47, vr=Math.min(bh*0.26,maxPinV-0.42);
+  // Hollow-mouth cream LCP housing (bottom floor, upper hood, left/right end towers, rear spine)
+  mesh.prism(xf,-bw*0.49,vf,bw*0.49,vr,0.05,H*0.26,cCrm,M_PLASTIC,0.04);
+  mesh.prism(xf,-bw*0.49,vf,-bw*0.42,vr,H*0.26,H*0.76,cCrm,M_PLASTIC,0.04);
+  mesh.prism(xf,bw*0.42,vf,bw*0.49,vr,H*0.26,H*0.76,cCrm,M_PLASTIC,0.04);
+  mesh.prism(xf,-bw*0.49,vf+0.95,bw*0.49,vr,H*0.26,H*0.76,cCrm,M_PLASTIC,0.04);
+  mesh.prism(xf,-bw*0.44,vf,bw*0.44,vf+0.95,H*0.58,H*0.76,cCrm,M_PLASTIC,0.04);
+  // Dark recessed ribbon slot inside open front -Y mouth
+  mesh.prism(xf,-bw*0.42,vf+0.55,bw*0.42,vf+1.05,H*0.26,H*0.58,cCav,[0.88,0,0]);
+  // Contrasting matte-black flip-lock actuator bail seated cleanly along rear upper hinge
+  mesh.prism(xf,-bw*0.43,vf+1.35,bw*0.43,vr+0.12,H*0.74,H,cBlk,M_PLASTIC,0.06);
+  // Dual silver end hold-down ears + exposed gleaming gold SMT leads onto rear pads!
+  for(const sx of [-1,1]){
+   mesh.prism(xf,sx*bw*0.49-0.30,-0.55,sx*bw*0.49+0.30,0.55,0.0,0.45,C_TIN,M_TIN);
+  }
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   mesh.gullLead(xfp,u,vr-0.06,0.42,u,v+0.30,0.28,C_GOLD,M_GOLD);
+  }
+  return;
+ }
+
+ // --- 4J. Stamped Nickel-Silver Wi-Fi / BT RF EMI Shield Can (Raspberry Pi Wireless Module) ---
+ if(cls==='rf_can'){
+  const H=Math.max(2.0,ht);
+  mesh.bevelBody(xf,bw*0.96,bh*0.96,0.06,H*0.78,tint([0.74,0.78,0.82]),M_STEEL,0.18,0.14);
+  mesh.bevelBody(xf,bw*0.88,bh*0.88,H*0.78,H,tint([0.82,0.86,0.90]),[0.20,0.93,0],0.16,0.12);
+  const tag=p.mpn.replace(/-.*/,'').slice(0,10);
+  const uv=atlas.tile('rf:'+tag,c=>drawLaserLabel(c,tag,'Wi-Fi · BLE 5',{dot:true,dotColor:'#485058',fg:'#222930',f1:'700 18px Consolas,monospace',f2:'600 13px Consolas,monospace',line3:'RF EMI SHIELD'}));
+  addDecalQuad(decalMesh,xf,bw*0.76,bh*0.76,H+0.025,uv,[1,1,1,aMul],[0.24,0.80,0]);
+  return;
+ }
+
+ // --- 4K. Push-Push Stainless-Steel MicroSD Card Slot (Hollow Front Mouth + Rear SMT Inspection Window) ---
+ if(cls==='microsd'){
+  const H=Math.max(1.8,ht), wall=0.45;
+  const maxPinV=pins.length?Math.max(...pins.map(q=>mm(q.raw[1]))):0;
+  const vf=-bh*0.48, vr=(pins.length&&maxPinV>bh*0.22)?Math.min(bh*0.44,maxPinV-0.55):bh*0.48;
+  const cSh=C_STEEL, cShD=tint([0.55,0.59,0.63]), cCav=tint([0.04,0.045,0.055]);
+  // Hollow stainless cover shell (open front card slot + stopped cleanly ahead of rear SMT pads)
+  mesh.prism(xf,-bw*0.48,vf,bw*0.48,vr,H-0.28,H,cSh,M_STEEL,0.06);
+  mesh.prism(xf,-bw*0.48,vf,-bw*0.48+wall,vr,0.05,H-0.28,cShD,M_STEEL,0.04);
+  mesh.prism(xf,bw*0.48-wall,vf,bw*0.48,vr,0.05,H-0.28,cShD,M_STEEL,0.04);
+  mesh.prism(xf,-bw*0.48,vr-wall,bw*0.48,vr,0.05,H-0.28,cShD,M_STEEL,0.04);
+  // Stamped top reinforcement plate + rear card-spring inspection window
+  mesh.prism(xf,-bw*0.34,-bh*0.26,bw*0.34,vr-1.1,H,H+0.12,tint([0.82,0.86,0.90]),[0.20,0.94,0],0.04);
+  // Deep recessed card bay inside front -Y mouth + recessed brass contact springs
+  mesh.prism(xf,-bw*0.44,vf+1.4,bw*0.44,vr-wall,0.18,H-0.30,cCav,[0.86,0,0]);
+  for(let k=0;k<8;k++){
+   const ku=-bw*0.32+k*(bw*0.64/7);
+   mesh.prism(xf,ku-0.16,vf+0.40,ku+0.16,vf+1.8,0.22,0.52,C_GOLD,M_GOLD);
+  }
+  // Exposed rear gold SMT solder leads reaching cleanly onto the rear pads!
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   mesh.gullLead(xfp,u,vr-0.06,0.40,u,v+0.35,0.34,C_GOLD,M_GOLD);
+  }
+  return;
+ }
+
+ // --- 4L. Commercial Shrouded 2x20 (40-Pin) Raspberry Pi HAT Connector (Pin-Envelope-Safe Zero Clipping!) ---
+ if(cls==='hat_40p'){
+  const H=Math.max(7.2,ht), wall=0.60, pinHalf=0.30, clear=0.48, cBlk=tint([0.10,0.11,0.13]);
+  let maxU=bw*0.42, maxV=bh*0.28;
+  for(const pin of pins){
+   maxU=Math.max(maxU,Math.abs(mm(pin.raw[0])));
+   maxV=Math.max(maxV,Math.abs(mm(pin.raw[1])));
+  }
+  const inX=maxU+pinHalf+clear, inY=maxV+pinHalf+clear;
+  const outX=Math.max(bw*0.49,inX+wall), outY=Math.max(bh*0.49,inY+wall);
+  // Solid matte-black insulator base + 4 perimeter shroud walls enclosing ALL pins with guaranteed air gap!
+  mesh.prism(xf,-outX,-outY,outX,outY,0.05,2.2,cBlk,M_PLASTIC,0.06);
+  mesh.prism(xf,-outX,-outY,-inX,outY,2.2,H*0.86,cBlk,M_PLASTIC,0.04);        // left wall
+  mesh.prism(xf,inX,-outY,outX,outY,2.2,H*0.86,cBlk,M_PLASTIC,0.04);          // right wall
+  mesh.prism(xf,-outX,inY,outX,outY,2.2,H*0.86,cBlk,M_PLASTIC,0.04);          // rear (+Y) wall
+  mesh.prism(xf,-outX,-outY,-2.4,-inY,2.2,H*0.86,cBlk,M_PLASTIC,0.04);        // front (-Y) wall left of notch
+  mesh.prism(xf,2.4,-outY,outX,-inY,2.2,H*0.86,cBlk,M_PLASTIC,0.04);          // front (-Y) wall right of notch
+  // Crisp gold Pin-1 indicator neatly on the top rim of the South-West shroud corner (zero pin interference!)
+  mesh.cyl(xf,-outX+wall*0.55,-outY+wall*0.55,H*0.86,H*0.89,0.26,0.26,10,C_GOLD,M_GOLD);
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   mesh.prism(xfp,u-pinHalf,v-pinHalf,u+pinHalf,v+pinHalf,2.0,H,C_GOLD,M_GOLD,0.05);
+  }
+  return;
+ }
+
+ // --- 4M. Commercial Tactile Push-Button Switch (Dark Housing + Silver Metallic Bezel + Corner Bosses + Actuator) ---
+ if(cls==='tact_btn'){
+  const H=Math.max(2.6,ht), cw=Math.min(bw*0.82,Math.max(bw-1.2,bw*0.72)), ch=Math.min(bh*0.86,Math.max(bh-0.8,bh*0.76));
+  const zBase=Math.min(H*0.50,2.2), zBezel=Math.min(H*0.66,zBase+0.62);
+  const cBlk=tint([0.09,0.10,0.12]), isWhite=/WHITE|IVORY|WHT/i.test(p.mpn+' '+p.id);
+  const cCap=isWhite?tint([0.94,0.92,0.86]):tint([0.11,0.12,0.14]);
+  mesh.bevelBody(xf,cw,ch,0.06,zBase,cBlk,M_PLASTIC,0.09,0.07);
+  mesh.bevelBody(xf,cw*0.98,ch*0.98,zBase,zBezel,C_STEEL,M_STEEL,0.08,0.06);
+  for(const sx of [-1,1]){
+   mesh.prism(xf,sx*cw*0.49-0.14,-ch*0.22,sx*cw*0.49+0.14,ch*0.22,0.45,zBezel,C_STEEL,M_STEEL,0.02);
+   for(const sy of [-1,1])mesh.cyl(xf,sx*cw*0.37,sy*ch*0.37,zBezel,zBezel+0.16,Math.min(cw,ch)*0.07,Math.min(cw,ch)*0.06,10,cBlk,M_PLASTIC);
+  }
+  mesh.cyl(xf,0,0,zBezel,H,Math.min(cw,ch)*0.29,Math.min(cw,ch)*0.25,18,cCap,M_PLASTIC);
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   const bu=(u>=0?1:-1)*cw*0.48;
+   mesh.gullLead(xfp,bu,v,0.45,u,v,0.42,C_TIN,M_TIN);
+  }
+  return;
+ }
+
+ // --- 4N. Phoenix 3.5 mm Pluggable/Screw Terminal Block (#2d7a46 Green + Recessed Wire Ports + Slotted Top Screws) ---
+ if(cls==='phoenix_term'){
+  const H=Math.max(7.5,ht), cPhx=tint([0.176,0.478,0.275]), cPhxD=tint([0.125,0.365,0.205]), cCav=tint([0.035,0.04,0.05]);
+  const pCoords=pins.map(q=>[mm(q.raw[0]),mm(q.raw[1])]).sort((a,b)=>a[0]-b[0]);
+  if(!pCoords.length)pCoords.push([-1.75,0],[1.75,0]);
+  const us=pCoords.map(q=>q[0]);
+  let pitch=3.5;
+  for(let i=0;i<us.length-1;i++){const d=us[i+1]-us[i];if(d>0.5&&d<pitch)pitch=d}
+  let vScr=pCoords.reduce((s,q)=>s+q[1],0)/pCoords.length;
+  vScr=Math.max(-bh*0.12,Math.min(bh*0.18,vScr));
+  const vf=-bh/2, vr=bh/2, vCav=-bh*0.16;
+  const zPortLo=1.15, zDeck=Math.max(H-1.35,H*0.78), zPortHi=Math.min(H*0.62,zDeck-0.65);
+  const bayHalf=Math.min(pitch*0.34,1.15), wellR=Math.min(pitch*0.35,1.20), rScr=Math.min(wellR-0.12,1.02);
+  mesh.prism(xf,-bw/2,vf,bw/2,vr,0.05,zPortLo,cPhx,M_PLASTIC,0.04,cPhx,cPhxD);
+  mesh.prism(xf,-bw/2,vCav,bw/2,vr,zPortLo,zDeck,cPhx,M_PLASTIC,0.04,cPhx,cPhxD);
+  mesh.prism(xf,-bw/2,vf,bw/2,vCav,zPortHi,zDeck,cPhx,M_PLASTIC,0.04,cPhx,cPhxD);
+  if(vScr-wellR>vf+0.15)mesh.prism(xf,-bw/2,vf,bw/2,vScr-wellR,zDeck,H,cPhx,M_PLASTIC,0.04,cPhx,cPhxD);
+  if(vr>vScr+wellR+0.15)mesh.prism(xf,-bw/2,vScr+wellR,bw/2,vr,zDeck,H,cPhx,M_PLASTIC,0.04,cPhx,cPhxD);
+  let curP=-bw/2, curT=-bw/2;
+  for(const uPin of us){
+   if(uPin-bayHalf>curP+0.08)mesh.prism(xf,curP,vf,uPin-bayHalf,vCav,zPortLo,zPortHi,cPhx,M_PLASTIC,0.03,cPhx,cPhxD);
+   curP=uPin+bayHalf;
+   if(uPin-wellR>curT+0.08)mesh.prism(xf,curT,vScr-wellR,uPin-wellR,vScr+wellR,zDeck,H,cPhx,M_PLASTIC,0.03,cPhx,cPhxD);
+   curT=uPin+wellR;
+  }
+  if(bw/2>curP+0.08)mesh.prism(xf,curP,vf,bw/2,vCav,zPortLo,zPortHi,cPhx,M_PLASTIC,0.03,cPhx,cPhxD);
+  if(bw/2>curT+0.08)mesh.prism(xf,curT,vScr-wellR,bw/2,vScr+wellR,zDeck,H,cPhx,M_PLASTIC,0.03,cPhx,cPhxD);
+  for(const [uPin,vPin] of pCoords){
+   mesh.prism(xf,uPin-bayHalf,vCav-0.55,uPin+bayHalf,vCav,zPortLo,zPortHi,cCav,[0.92,0,0]);
+   mesh.prism(xf,uPin-bayHalf*0.74,vf+0.55,uPin+bayHalf*0.74,vCav-0.55,zPortLo+0.12,zPortLo+0.68,C_TIN,M_TIN);
+   mesh.prism(xf,uPin-bayHalf*0.74,vf+0.55,uPin+bayHalf*0.74,vCav-0.55,zPortHi-0.68,zPortHi-0.12,C_TIN,M_TIN);
+   const zSlotBot=H-0.62, zScrTop=H-0.22, hw=rScr*0.76, sh=0.17;
+   mesh.cyl(xf,uPin,vScr,zDeck-0.05,zSlotBot,rScr,rScr,16,C_STEEL,M_STEEL);
+   mesh.prism(xf,uPin-hw,vScr-hw,uPin-sh,vScr+hw,zSlotBot,zScrTop,C_TIN,M_STEEL,0.03);
+   mesh.prism(xf,uPin+sh,vScr-hw,uPin+hw,vScr+hw,zSlotBot,zScrTop,C_TIN,M_STEEL,0.03);
+   mesh.prism(xf,uPin-sh,vScr-hw*0.92,uPin+sh,vScr+hw*0.92,zSlotBot,zSlotBot+0.10,cCav,[0.90,0,0]);
+   mesh.cyl(xfp,uPin,vPin,0.0,0.35,0.45,0.45,10,C_TIN,M_TIN);
+  }
+  return;
+ }
+
+ // --- 4O. JST-XH Shrouded Header (Ivory Nylon Hollow Walls + Front Keying Slot + Gold Vertical Pins) ---
+ if(cls==='jst_xh'){
+  const H=Math.max(5.8,ht), wall=0.72, pinHalf=0.32, cIv=tint([0.94,0.92,0.85]), cIvS=tint([0.84,0.81,0.74]);
+  let maxU=bw*0.35, maxV=0;
+  for(const pin of pins){maxU=Math.max(maxU,Math.abs(mm(pin.raw[0])));maxV=Math.max(maxV,Math.abs(mm(pin.raw[1])))}
+  const outX=Math.max(bw/2,maxU+pinHalf+0.55+wall), outY=Math.max(bh/2,maxV+pinHalf+0.55+wall);
+  const zBase=1.35, zSill=2.25, slotHalf=Math.min(Math.max(1.2,(outX-wall)*0.38),2.35);
+  mesh.prism(xf,-outX,-outY,outX,outY,0.05,zBase,cIv,M_PLASTIC,0.04,cIv,cIvS);
+  mesh.prism(xf,-outX,-outY,-outX+wall,outY,zBase,H,cIv,M_PLASTIC,0.03,cIv,cIvS);
+  mesh.prism(xf,outX-wall,-outY,outX,outY,zBase,H,cIv,M_PLASTIC,0.03,cIv,cIvS);
+  mesh.prism(xf,-outX,outY-wall,outX,outY,zBase,H,cIv,M_PLASTIC,0.03,cIv,cIvS);
+  mesh.prism(xf,-outX,-outY,outX,-outY+wall,zBase,zSill,cIv,M_PLASTIC,0.03,cIv,cIvS);
+  if(-slotHalf>-outX+wall*0.5)mesh.prism(xf,-outX,-outY,-slotHalf,-outY+wall,zSill,H,cIv,M_PLASTIC,0.03,cIv,cIvS);
+  if(outX-wall*0.5>slotHalf)mesh.prism(xf,slotHalf,-outY,outX,-outY+wall,zSill,H,cIv,M_PLASTIC,0.03,cIv,cIvS);
+  for(const sx of [-1,1]){const rx=sx*outX*0.55;mesh.prism(xf,rx-0.35,outY,rx+0.35,outY+0.32,zBase,H-0.35,cIv,M_PLASTIC,0.02)}
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   mesh.prism(xfp,u-pinHalf,v-pinHalf,u+pinHalf,v+pinHalf,0.25,H-0.90,C_GOLD,M_GOLD,0.04);
+  }
+  return;
+ }
+
+ // --- 5. Shielded Power Inductors (Chamfered Ferrite Drum + Silver Wrap Caps + '2R2' Laser Print) ---
+ if(cls==='inductor'){
+  const H=Math.max(1.6,ht), cw=bw*0.86, ch=bh*0.88;
+  // Dark chamfered magnetic composite ferrite body
+  mesh.bevelBody(xf,cw,ch,0.12,H,tint([0.19,0.20,0.22]),M_FERRITE,0.42,0.24,null,tint([0.14,0.15,0.17]));
+  // Wrap-around bright tin-silver solder terminations & fillets
+  for(const k of [-1,1]){
+   mesh.prism(xf,k>0?cw*0.32:-bw*0.48,-ch*0.44,k>0?bw*0.48:-cw*0.32,ch*0.44,0.0,0.52,C_TIN,M_TIN,0.05);
+  }
+  // Laser-etched inductance code ('2R2' preferred over package dimensions like '4018')
+  const code=(p.mpn.match(/\dR\d|\d+U\d?/i)||p.mpn.match(/(?:^|[^0-9])\d{3}(?:[^0-9]|$)/)||['2R2'])[0].replace(/[^0-9A-Z]/gi,'');
+  const uv=atlas.tile('ind:'+code,c=>drawLaserLabel(c,code,null,{f1:'700 48px Consolas,monospace',fg:'#dce3ea'}));
+  addDecalQuad(decalMesh,xf,cw*0.72,ch*0.72,H+0.025,uv,[1,1,1,aMul],[0.55,0.04,0]);
+  return;
+ }
+
+ // --- 6. LQFP & SOIC ICs (Trapezoidal Bevel Body + Real S-Curve Bent Gull-Wing Leads + Laser Marking) ---
+ if(cls==='lqfp'||cls==='soic'){
+  const H=Math.max(1.2,ht), standOff=0.14;
+  const bodyW=cls==='lqfp'?bw*0.70:bw*0.58, bodyH=cls==='lqfp'?bh*0.70:bh*0.88;
+  mesh.bevelBody(xf,bodyW,bodyH,standOff,H,C_IC,M_IC,0.28,0.34,null,C_IC_S);
+  // Real bent S-curve gull-wing leads connecting body perimeter directly to each pad!
+  const zMid=(standOff+H)*0.48;
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   const leadW=Math.min(0.44,Math.max(0.18,Math.min(mm(pin.land.size?.[0]||250),mm(pin.land.size?.[1]||250))*0.78));
+   let bu=u,bv=v;
+   if(Math.abs(u/bodyW)>=Math.abs(v/bodyH))bu=Math.sign(u)*bodyW*0.49;
+   else bv=Math.sign(v)*bodyH*0.49;
+   mesh.gullLead(xfp,bu,bv,zMid,u,v,leadW,C_TIN,M_TIN);
+  }
+  const tag=p.mpn.replace(/-.*/,'').slice(0,10);
+  const uv=atlas.tile('ic:'+tag,c=>drawLaserLabel(c,tag,p.id,{dot:true,f1:'700 18px Consolas,monospace',f2:'600 14px Consolas,monospace'}));
+  addDecalQuad(decalMesh,xf,bodyW*0.82,bodyH*0.82,H+0.025,uv,[1,1,1,aMul],[0.48,0.06,0]);
+  return;
+ }
+
+ // --- 6B. SOT-23 / SC-70 Small-Outline Molded Regulators (Crisp Body + Real S-Curve Gull-Wing Leads) ---
+ if(cls==='sot'){
+  const H=Math.max(0.95,ht), standOff=0.10, bodyW=bw*0.84, bodyH=bh*0.46;
+  mesh.bevelBody(xf,bodyW,bodyH,standOff,H,C_IC,M_IC,0.12,0.14,null,C_IC_S);
+  const zMid=(standOff+H)*0.46;
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   const bv=Math.sign(v)*bodyH*0.48;
+   mesh.gullLead(xfp,u,bv,zMid,u,v,0.34,C_TIN,M_TIN);
+  }
+  const tag=p.mpn.replace(/-.*/,'').slice(0,8);
+  const uv=atlas.tile('sot:'+tag,c=>drawLaserLabel(c,tag,p.id,{f1:'700 24px Consolas,monospace',f2:'600 14px Consolas,monospace'}));
+  addDecalQuad(decalMesh,xf,bodyW*0.80,bodyH*0.80,H+0.025,uv,[1,1,1,aMul],[0.48,0.06,0]);
+  return;
+ }
+
+ // --- 7. VQFN / QFN ICs (Precision Matte Charcoal Body + Wettable Silver Side Flank Pins + Laser Text) ---
+ if(cls==='qfn'){
+  const H=Math.max(0.85,ht), cw=bw*0.82, ch=bh*0.82;
+  mesh.bevelBody(xf,cw,ch,0.04,H,C_IC,M_IC,0.12,0.10,null,C_IC_S);
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   if(Math.hypot(u,v)<Math.min(cw,ch)*0.22)continue; // skip center thermal EP
+   const pw=mm(pin.land.size?.[0]||240)*0.82, ph=mm(pin.land.size?.[1]||650)*0.82;
+   mesh.prism(xfp,u-pw/2,v-ph/2,u+pw/2,v+ph/2,0.0,0.28,C_TIN,M_TIN,0.02);
+  }
+  const tag=p.mpn.replace(/-.*/,'').slice(0,9);
+  const uv=atlas.tile('qfn:'+tag,c=>drawLaserLabel(c,tag,p.id,{dot:true,dotR:9,f1:'700 20px Consolas,monospace',f2:'600 14px Consolas,monospace'}));
+  addDecalQuad(decalMesh,xf,cw*0.84,ch*0.84,H+0.025,uv,[1,1,1,aMul],[0.48,0.06,0]);
+  return;
+ }
+
+ // --- 8. SMD MEMS Oscillators (Ceramic Base + Brushed Nickel-Gold Seam Lid + Freq Laser Text) ---
+ if(cls==='osc'){
+  const H=Math.max(0.85,ht), cw=bw*0.88, ch=bh*0.88;
+  mesh.prism(xf,-cw/2,-ch/2,cw/2,ch/2,0.02,H*0.48,tint([0.16,0.15,0.14]),M_IC);
+  mesh.bevelBody(xf,cw*0.92,ch*0.92,H*0.48,H,tint([0.80,0.77,0.68]),M_STEEL,0.18,0.14);
+  const fq=(p.mpn.match(/\d+M/)||['CLK'])[0];
+  const uv=atlas.tile('osc:'+fq,c=>drawLaserLabel(c,fq,'OSC',{dot:true,dotColor:'#3a4046',fg:'#222830',f1:'700 28px Consolas,monospace',f2:'600 16px Consolas,monospace'}));
+  addDecalQuad(decalMesh,xf,cw*0.80,ch*0.80,H+0.025,uv,[1,1,1,aMul],[0.28,0.65,0]);
+  return;
+ }
+
+ // --- 9. SMD Status LEDs (White Ceramic Base + Translucent Glowing Emerald/Amber Dome Lens) ---
+ if(cls==='led'){
+  const along=bw>=bh, L=Math.max(bw,bh)*0.78, W=Math.min(bw,bh)*0.72, H=Math.max(0.60,ht);
+  const isAmber=/ACT/i.test(p.id);
+  const ledCol=isAmber?[1.0,0.64,0.10,aMul]:[0.14,0.96,0.44,aMul];
+  const w0=along?L:W, h0=along?W:L;
+  mesh.prism(xf,-w0/2,-h0/2,w0/2,h0/2,0.02,0.22,tint([0.92,0.91,0.88]),M_CER);
+  // Metallic ends
+  for(const k of [-1,1]){
+   if(along)mesh.prism(xf,k>0?w0*0.30:-w0*0.52,-h0*0.48,k>0?w0*0.52:-w0*0.30,h0*0.48,0,0.26,C_TIN,M_TIN);
+   else mesh.prism(xf,-w0*0.48,k>0?h0*0.30:-h0*0.52,w0*0.48,k>0?h0*0.52:-h0*0.30,0,0.26,C_TIN,M_TIN);
+  }
+  // Glowing translucent epoxy emitter dome
+  mesh.bevelBody(xf,w0*0.56,h0*0.66,0.22,H,ledCol,[0.12,0.05,0.82],0.12,0.16);
+  return;
+ }
+
+ // --- 10. MLCC Ceramic Capacitors (Glossy Warm Tan Barium-Titanate + Rounded Silver End Caps & Fillets) ---
+ if(cls==='mlcc'){
+  const along=bw>=bh, L=Math.max(bw,bh)*0.78, W=Math.min(bw,bh)*0.74, H=Math.max(0.55,ht);
+  const w0=along?L:W, h0=along?W:L;
+  const tan=tint([0.69,0.49,0.29]), tanSide=tint([0.56,0.38,0.22]);
+  // Center glossy ceramic dielectric body
+  mesh.bevelBody(xf,along?w0*0.56:w0*0.92,along?h0*0.92:h0*0.56,0.04,H,tan,M_CER,0.06,0.07,null,tanSide);
+  // Rounded bright tin-nickel end caps + sloped solder fillets
+  for(const k of [-1,1]){
+   if(along){
+    const xA=k>0?w0*0.26:-w0*0.52, xB=k>0?w0*0.52:-w0*0.26;
+    mesh.prism(xf,xA,-h0*0.49,xB,h0*0.49,0.0,H+0.03,C_TIN,M_TIN,0.04);
+    // Outward solder toe fillet
+    const fxA=k>0?w0*0.49:-w0*0.62, fxB=k>0?w0*0.62:-w0*0.49;
+    mesh.prism(xf,fxA,-h0*0.46,fxB,h0*0.46,0.0,H*0.36,C_TIN,M_TIN,0.06);
+   }else{
+    const yA=k>0?h0*0.26:-h0*0.52, yB=k>0?h0*0.52:-h0*0.26;
+    mesh.prism(xf,-w0*0.49,yA,w0*0.49,yB,0.0,H+0.03,C_TIN,M_TIN,0.04);
+    const fyA=k>0?h0*0.49:-h0*0.62, fyB=k>0?h0*0.62:-h0*0.49;
+    mesh.prism(xf,-w0*0.46,fyA,w0*0.46,fyB,0.0,H*0.36,C_TIN,M_TIN,0.06);
+   }
+  }
+  return;
+ }
+
+ // --- 11. Thick-Film SMD Chip Resistors (White Alumina Base + Glossy Black Overcoat + Silver Caps) ---
+ if(cls==='res'){
+  const along=bw>=bh, L=Math.max(bw,bh)*0.76, W=Math.min(bw,bh)*0.72, H=Math.max(0.42,ht*0.75);
+  const w0=along?L:W, h0=along?W:L;
+  // White alumina substrate
+  mesh.prism(xf,-w0*0.34,-h0*0.46,w0*0.34,h0*0.46,0.02,H*0.72,tint([0.90,0.90,0.88]),M_CER);
+  // Glossy jet-black resistive top glass
+  mesh.prism(xf,-w0*0.32,-h0*0.43,w0*0.32,h0*0.43,H*0.72,H,tint([0.07,0.08,0.09]),M_RES);
+  // Bright silver wrap-around terminations
+  for(const k of [-1,1]){
+   if(along)mesh.prism(xf,k>0?w0*0.30:-w0*0.52,-h0*0.48,k>0?w0*0.52:-w0*0.30,h0*0.48,0.0,H+0.02,C_TIN,M_TIN,0.03);
+   else mesh.prism(xf,-w0*0.48,k>0?h0*0.30:-h0*0.52,w0*0.48,k>0?h0*0.52:-h0*0.30,0.0,H+0.02,C_TIN,M_TIN,0.03);
+  }
+  return;
+ }
+
+ // --- 12. Tag-Connect TC2030 & Power Solder Lugs ---
+ if(cls==='tag'||cls==='pwr_pad'){
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]),pw=mm(pin.land.size?.[0]||780),ph=mm(pin.land.size?.[1]||780);
+   if(cls==='tag')mesh.cyl(xfp,u,v,0.0,0.08,Math.min(pw,ph)*0.48,Math.min(pw,ph)*0.45,12,C_GOLD,M_GOLD);
+   else mesh.prism(xfp,u-pw/2,v-ph/2,u+pw/2,v+ph/2,0.0,0.22,C_GOLD,M_GOLD,0.06);
+  }
+  return;
+ }
+
+ // --- 13. SMD JST-GH / JST-SH / Shrouded Connectors / Pin Headers / Phoenix Terminals ---
+ if(cls==='jst'||cls==='terminal'){
+  const isGreen=/PHOENIX/.test((p.package?.kind||'').toUpperCase());
+  const housing=isGreen?tint([0.09,0.46,0.34]):tint([0.92,0.90,0.84]);
+  const H=Math.max(2.8,ht), wall=0.45;
+  let maxU=bw*0.35;
+  for(const pin of pins)maxU=Math.max(maxU,Math.abs(mm(pin.raw[0])));
+  const outX=Math.max(bw/2,maxU+0.72), outY=bh/2;
+  mesh.prism(xf,-outX,-outY,outX,outY,0.05,0.85,housing,M_PLASTIC);
+  mesh.prism(xf,-outX,-outY,-outX+wall,outY,0.85,H,housing,M_PLASTIC);
+  mesh.prism(xf,outX-wall,-outY,outX,outY,0.85,H,housing,M_PLASTIC);
+  mesh.prism(xf,-outX,outY-wall,outX,outY,0.85,H,housing,M_PLASTIC);
+  // Front corner retention lips framing the open mating slot
+  mesh.prism(xf,-outX,-outY,-outX+wall*2.2,-outY+wall,0.85,H,housing,M_PLASTIC);
+  mesh.prism(xf,outX-wall*2.2,-outY,outX,-outY+wall,0.85,H,housing,M_PLASTIC);
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   mesh.prism(xfp,u-0.18,v-0.18,u+0.18,v+0.18,0.1,H*0.78,C_GOLD,M_GOLD);
+  }
+  return;
+ }
+ if(cls==='header'){
+  const H=Math.max(6.0,ht);
+  mesh.prism(xf,-bw/2,-bh/2,bw/2,bh/2,0.0,2.5,C_IC,M_PLASTIC);
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   mesh.prism(xfp,u-0.31,v-0.31,u+0.31,v+0.31,2.5,H,C_GOLD,M_GOLD,0.05);
+  }
+  return;
+ }
+
+ // --- 14. Generic Multi-Pin IC Fallback ---
+ mesh.bevelBody(xf,bw*0.86,bh*0.86,0.06,Math.max(0.8,ht),C_IC,M_IC,0.15,0.14);
+ for(const pin of pins){
+  const u=mm(pin.raw[0]),v=mm(pin.raw[1]),pw=mm(pin.land.size?.[0]||400)*0.7,ph=mm(pin.land.size?.[1]||400)*0.7;
+  mesh.prism(xfp,u-pw/2,v-ph/2,u+pw/2,v+ph/2,0.0,0.22,C_TIN,M_TIN);
+ }
+}
+
+// --- Optional Low-Profile Brushed Stainless-Steel PCIe Rear I/O Bracket ---
+function addPCIeBracket(mesh,f,parts,zTop,zBot,cx,cy){
+ const b=f.b,[w,h]=b.size.map(mm);
+ const hasEdge=parts.some(p=>p.cls==='edge');
+ const westIO=parts.filter(p=>(p.cls==='rj45'||p.cls==='usbc'||p.cls==='shield_io')&&p.x<16);
+ if(!hasEdge||!westIO.length)return;
+ const M_BRK=[0.24,0.90,0], C_BRK=[0.76,0.80,0.84,1], C_BRK_D=[0.60,0.64,0.68,1];
+ const id=(u,v,z)=>[u-cx,v-cy,z];
+ const bx0=-1.15, bx1=-0.15, zLo=zBot-3.2, zHi=zTop+14.8;
+ const yBot=2.0, yTop=h+6.5;
+
+ // Compute port cutout spans along Y & Z so RJ45 & USB-C poke cleanly right through the bracket!
+ const holes=westIO.map(item=>{
+  const ht=mm(item.p.package?.height||4000);
+  const halfY=item.dy/2+0.45;
+  return {y0:Math.max(yBot+2,item.y-halfY),y1:Math.min(yTop-3,item.y+halfY),z0:zTop+0.15,z1:zTop+ht+0.35};
+ }).sort((a,b)=>a.y0-b.y0);
+
+ // Assemble vertical bracket strips cleanly around each I/O cutout
+ let yCur=yBot;
+ for(const hole of holes){
+  if(hole.y0>yCur+0.1)mesh.prism(id,bx0,yCur,bx1,hole.y0,zLo,zHi,C_BRK,M_BRK,0,C_BRK,C_BRK_D);
+  // Strip below port (PCB edge side) & strip above port
+  mesh.prism(id,bx0,hole.y0,bx1,hole.y1,zLo,hole.z0,C_BRK,M_BRK,0,C_BRK,C_BRK_D);
+  if(zHi>hole.z1+0.2)mesh.prism(id,bx0,hole.y0,bx1,hole.y1,hole.z1,zHi,C_BRK,M_BRK,0,C_BRK,C_BRK_D);
+  yCur=hole.y1;
+ }
+ if(yTop>yCur+0.1)mesh.prism(id,bx0,yCur,bx1,yTop,zLo,zHi,C_BRK,M_BRK,0,C_BRK,C_BRK_D);
+
+ // Tapered bottom PC-chassis slot guide tongue
+ mesh.prism(id,bx0,-7.5,bx1,yBot,zLo+2.2,zHi-3.8,C_BRK_D,M_BRK,0.15);
+ // 90-degree bent top chassis retention flange (extends outward along -X)
+ mesh.prism(id,bx0-10.2,yTop-1.1,bx1,yTop,zLo+0.5,zHi-0.5,C_BRK,M_BRK,0.08);
+ // Chassis screw notch dark illusion on top flange
+ mesh.prism(id,bx0-6.8,yTop-1.18,bx0-3.2,yTop+0.08,zTop+4.2,zTop+7.8,[0.06,0.09,0.12,1],[0.8,0,0]);
+
+ // 2x inward L-tabs + 3D M3 pan-head Phillips screws aligned with West mounting holes!
+ const westHoles=(b.npth||[]).filter(([at])=>mm(at[0])<12);
+ for(const [at,dia] of westHoles){
+  const [hx,hy]=at.map(mm), r=mm(dia)/2;
+  // Bent steel mounting lug from bracket (x=0) to screw hole (x=hx)
+  mesh.prism(id,bx1,hy-3.4,hx+3.4,hy+3.4,zBot-1.1,zBot-0.08,C_BRK_D,M_BRK,0.06);
+  // M3 shiny stainless pan-head screw on Top L1 + hex standoff nut underneath
+  mesh.cyl(id,hx,hy,zTop+0.04,zTop+1.55,r*1.55,r*1.38,14,[0.86,0.89,0.92,1],[0.18,0.94,0]);
+  // Phillips cross recess on screw head
+  mesh.prism(id,hx-1.2,hy-0.28,hx+1.2,hy+0.28,zTop+1.44,zTop+1.60,[0.18,0.20,0.24,1],[0.7,0.3,0]);
+  mesh.prism(id,hx-0.28,hy-1.2,hx+0.28,hy+1.2,zTop+1.44,zTop+1.60,[0.18,0.20,0.24,1],[0.7,0.3,0]);
+  // Bottom nut
+  mesh.cyl(id,hx,hy,zBot-2.2,zBot-1.1,r*1.45,r*1.45,6,[0.74,0.78,0.82,1],M_BRK);
+ }
+}
+
+// --- Full 3D Scene Builder (Cached; Rebuilds Only When Frame/Settings Change) ---
+function buildScene(f,opts){
+ const b=f.b,[w,h]=b.size.map(mm),L=b.copper.length;
+ const theme=THEMES[opts.theme]||THEMES.black;
+ const space=opts.spread, layerSel=opts.layer, cx=w/2, cy=h/2;
+ const thick=mm([...b.copper,...b.dielectric].reduce((a,x)=>a+x,0));
+ const Z=l=>thick/2-mm(b.copper.slice(0,l-1).concat(b.dielectric.slice(0,l-1)).reduce((a,x)=>a+x,0)+b.copper[l-1]/2)+space*((L+1)/2-l);
+ const zTop=Z(1)+mm(b.copper[0])/2, zBot=Z(L)-mm(b.copper[L-1])/2;
+
+ const parts=f.parts.map(p=>{
+  const a=p.rot*Math.PI/180,body=p.package?.body||[1200,900],side=p.bottom?-1:1;
+  const [ax,ay]=p.at.map(mm),[dx,dy]=(p.rot%180?[body[1],body[0]]:body).map(mm);
+  const posFn=(u,v)=>[ax+u*side*Math.cos(a)-v*Math.sin(a),ay+v*Math.cos(a)+u*side*Math.sin(a)];
+  const [x,y]=posFn(...(p.package?.body_offset||[0,0]).map(mm));
+  const pins=(p.package?.sites||[]).map(([id,,,at,key])=>{
+   const u=mm(at[0]),v=mm(at[1]),land=p.package.lands?.[key]||{},[sx,sy]=(land.size||[450,450]).map(mm);
+   const [px,py]=posFn(u,v);
+   return {x:px,y:py,raw:at,sx:p.rot%180?sy:sx,sy:p.rot%180?sx:sy,net:p.bind?.[id],land};
+  });
+  return {p,x,y,dx,dy,pins,side,layer:p.bottom?L:1,cls:classifyPart(p,pins),high:opts.changes&&!!diff?.hot?.has(p.id)};
+ });
+
+ const rawOutline=(b.outline?.length>=3?b.outline:[[0,0],[b.size[0],0],[b.size[0],b.size[1]],[0,b.size[1]]]).map(p=>[mm(p[0]),mm(p[1])]);
+ const {pts:poly,tris}=triangulate(rawOutline);
+
+ const solid=new Mesh(16384), alpha=new Mesh(4096), topM=new Mesh(512), botM=new Mesh(512), decalM=new Mesh(1024);
+ const atlas=new DecalAtlas();
+
+ // 1. Stepped FR-4 PCB Substrate + Edge Walls (solid board OR exploded multi-layer stack!)
+ const exploded=space>0||layerSel>0;
+ const M_FR4=[0.74,0.04,0], M_FACE=[opts.theme==='black'?0.44:0.34,0.03,0];
+ if(!exploded){
+  // Top textured face (L1) & Bottom textured face (L8)
+  for(const [a,b2,c] of tris){
+   topM.tri([a[0]-cx,a[1]-cy,zTop],[b2[0]-cx,b2[1]-cy,zTop],[c[0]-cx,c[1]-cy,zTop],[0,0,1],[1,1,1,1],M_FACE,[a[0]/w,1-a[1]/h],[b2[0]/w,1-b2[1]/h],[c[0]/w,1-c[1]/h]);
+   botM.tri([a[0]-cx,a[1]-cy,zBot],[c[0]-cx,c[1]-cy,zBot],[b2[0]-cx,b2[1]-cy,zBot],[0,0,-1],[1,1,1,1],M_FACE,[a[0]/w,1-a[1]/h],[c[0]/w,1-c[1]/h],[b2[0]/w,1-b2[1]/h]);
+  }
+  // Extruded woven FR-4 perimeter edge walls (including inside milled key slot notch!)
+  const edgeCol=[...theme.core,1], edgeMid=[theme.core[0]*0.78,theme.core[1]*0.75,theme.core[2]*0.68,1];
+  const zMid=(zTop+zBot)/2;
+  for(let i=0;i<poly.length;i++){
+   const p0=poly[i], p1=poly[(i+1)%poly.length];
+   const x0=p0[0]-cx,y0=p0[1]-cy,x1=p1[0]-cx,y1=p1[1]-cy;
+   // Subtle laminated FR4 core stripe (two bands)
+   solid.quad([x0,y0,zBot],[x1,y1,zBot],[x1,y1,zMid],[x0,y0,zMid],edgeCol,M_FR4);
+   solid.quad([x0,y0,zMid],[x1,y1,zMid],[x1,y1,zTop],[x0,y0,zTop],edgeMid,M_FR4);
+  }
+  // Real recessed cylindrical walls & raised ENIG collars for NPTH mounting holes
+  const id=(u,v,z)=>[u-cx,v-cy,z];
+  for(const [at,dia] of b.npth||[]){
+   const [mx,my]=at.map(mm), r=mm(dia)/2;
+   solid.cyl(id,mx,my,zBot-0.01,zTop+0.01,r,r,16,[0.18,0.16,0.12,1],[0.78,0.05,0],false,false);
+  }
+ }else{
+  // Exploded / Single-layer Stackup View: render each selected layer's real slab, copper planes, split power zones & traces!
+  const cutouts=(b.cutouts||[]).map(([lo,hi])=>[mm(lo[0]),mm(lo[1]),mm(hi[0]),mm(hi[1])]);
+  for(let l=1;l<=L;l++){
+   if(layerSel&&layerSel!==l)continue;
+   const zl=Z(l), isOuter=l===1||l===L;
+   if(l===1){
+    for(const [a,b2,c] of tris)topM.tri([a[0]-cx,a[1]-cy,zl],[b2[0]-cx,b2[1]-cy,zl],[c[0]-cx,c[1]-cy,zl],[0,0,1],[1,1,1,0.88],M_FACE,[a[0]/w,1-a[1]/h],[b2[0]/w,1-b2[1]/h],[c[0]/w,1-c[1]/h]);
+   }else if(l===L){
+    for(const [a,b2,c] of tris)botM.tri([a[0]-cx,a[1]-cy,zl],[c[0]-cx,c[1]-cy,zl],[b2[0]-cx,b2[1]-cy,zl],[0,0,-1],[1,1,1,0.88],M_FACE,[a[0]/w,1-a[1]/h],[c[0]/w,1-c[1]/h],[b2[0]/w,1-b2[1]/h]);
+   }else{
+    // Translucent fiberglass inner core slab clipped to stepped outline
+    const hasPlane=!!b.planes?.[l];
+    const slabCol=hasPlane?[...theme.plane,0.34]:[0.14,0.24,0.32,0.24];
+    const slabMat=hasPlane?[0.32,0.75,0]:[0.65,0.05,0];
+    for(const [a,b2,c] of tris){
+     alpha.tri([a[0]-cx,a[1]-cy,zl-0.04],[b2[0]-cx,b2[1]-cy,zl-0.04],[c[0]-cx,c[1]-cy,zl-0.04],[0,0,1],slabCol,slabMat);
+    }
+    // Crisp stepped outline border on inner layers
+    for(let i=0;i<poly.length;i++){
+     const p0=poly[i],p1=poly[(i+1)%poly.length];
+     addTraceRibbon(solid,p0[0]-cx,p0[1]-cy,p1[0]-cx,p1[1]-cy,zl,0.16,[0.45,0.70,0.78,1],[0.4,0.2,0]);
+    }
+   }
+   // Split copper power zones on this layer (e.g. L4 4-rail split islands!)
+   const zCols=[[0.28,0.86,0.74,0.52],[0.98,0.62,0.30,0.52],[0.42,0.78,1.0,0.52],[0.94,0.55,0.74,0.52],[0.76,0.60,0.96,0.52]];
+   (b.zones||[]).forEach((zn,zi)=>{
+    if(zn.layer!==l)return;
+    const [x0,y0]=zn.lo.map(mm),[x1,y1]=zn.hi.map(mm);
+    const active=!opts.net||opts.net===zn.net;
+    const col=active?zCols[zi%zCols.length]:[0.35,0.45,0.52,0.14];
+    alpha.quad([x0-cx,y0-cy,zl+0.03],[x1-cx,y0-cy,zl+0.03],[x1-cx,y1-cy,zl+0.03],[x0-cx,y1-cy,zl+0.03],col,[0.28,0.75,opts.net===zn.net?0.35:0]);
+   });
+   // Inner-layer 3D copper trace ribbons (and outer traces if layer selected or net highlighted)
+   if(!isOuter||layerSel){
+    const rgb=layerRgb[(l-1)%layerRgb.length];
+    for(const r of f.lines){
+     if(r.l!==l)continue;
+     const active=!opts.net||opts.net===r.net;
+     const a=r.a.map(mm), z=r.z.map(mm);
+     const col=opts.net===r.net?[1,0.96,0.42,1]:[rgb[0],rgb[1],rgb[2],active?1:0.16];
+     addTraceRibbon(active?solid:alpha,a[0]-cx,a[1]-cy,z[0]-cx,z[1]-cy,zl+0.05,Math.max(0.14,mm(r.w)),col,[0.24,0.85,opts.net===r.net?0.4:0]);
+    }
+   }
+  }
+  // Vertical plated copper via barrels across all layers in exploded view!
+  if(space>0&&!layerSel){
+   const id=(u,v,z)=>[u-cx,v-cy,z];
+   for(const v of f.vias){
+    if(opts.net&&v.net!==opts.net)continue;
+    const [vx,vy]=v.at.map(mm), rv=Math.max(0.14,mm(v.finished||250)/2);
+    solid.cyl(id,vx,vy,Z(v.last||L),Z(v.first||1),rv,rv,6,[0.90,0.72,0.34,1],[0.24,0.90,0],false,false);
+   }
+  }
+ }
+
+ // X-Ray Mode (non-exploded): render translucent internal routing traces inside the board!
+ if(!exploded&&opts.xray){
+  for(const r of f.lines){
+   if(r.l===1||r.l===L)continue;
+   if(opts.net&&r.net!==opts.net)continue;
+   const a=r.a.map(mm),z=r.z.map(mm),rgb=layerRgb[(r.l-1)%layerRgb.length];
+   addTraceRibbon(alpha,a[0]-cx,a[1]-cy,z[0]-cx,z[1]-cy,Z(r.l),Math.max(0.14,mm(r.w)),[rgb[0],rgb[1],rgb[2],0.75],[0.3,0.7,0.35]);
+  }
+ }
+
+ // 2. 3D Component Meshes (Top & Bottom!)
+ if(opts.parts){
+  for(const item of parts){
+   if(layerSel&&layerSel!==item.layer)continue;
+   const zFace=item.p.bottom?(exploded?Z(L)-0.04:zBot):(exploded?Z(1)+0.04:zTop);
+   const drop=film&&playing&&item.high?item.side*4*(1-anim)**2:0;
+   addComponentMesh(solid,alpha,decalM,atlas,item,zFace+drop,{...opts,cx,cy,exploded});
+  }
+ }
+
+ // 3. Optional Brushed-Steel PCIe Rear I/O Bracket
+ if(opts.bracket&&opts.parts&&!exploded){
+  addPCIeBracket(solid,f,parts,zTop,zBot,cx,cy);
+ }
+
+ // 4. Paint & upload Top/Bottom High-DPI Face Textures + Shared Laser-Marking Atlas
+ const cTop=paintFaceTexture(f,1,parts,opts);
+ const cBot=paintFaceTexture(f,L,parts,opts);
+ if(gl){
+  uploadTexture(texTop,cTop);
+  uploadTexture(texBot,cBot);
+  uploadTexture(texAtlas,atlas.cv);
+  const upload=(buf,m)=>{gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,m.data(),gl.STATIC_DRAW);return m.n};
+  return {
+   w,h,L,cx,cy,thick,zTop,zBot,Z,parts,exploded,
+   nSolid:upload(bufSolid,solid),
+   nTop:upload(bufTop,topM),
+   nBot:upload(bufBot,botM),
+   nAtlas:upload(bufAtlas,decalM),
+   nAlpha:upload(bufAlpha,alpha)
+  };
+ }
+ return {w,h,L,cx,cy,thick,zTop,zBot,Z,parts,exploded};
+}
+
+function addTraceRibbon(mesh,x0,y0,x1,y1,z,w,col,mat){
+ const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy);if(l<1e-4)return;
+ const nx=-dy/l*w/2, ny=dx/l*w/2;
+ mesh.quad([x0-nx,y0-ny,z],[x1-nx,y1-ny,z],[x1+nx,y1+ny,z],[x0+nx,y0+ny,z],col,mat);
+}
+
+// --- Core Data Normalization & Revision Diff (Preserved Contracts) ---
+function normalize(raw){
+ const b=raw.board,parts=b.parts,routes=raw.routes;
+ if(!Array.isArray(parts)||!Array.isArray(routes)||!Array.isArray(b.dielectric)||b.size.length!==2||!b.size.every(n=>Number.isFinite(n)&&n>0)||!b.copper.length)throw Error('需要包含 board 和 routes 的 design.json');
+ const lines=[],vias=[];
+ for(const r of routes){
+  const pair=(b.coupled||[]).find(q=>q.nets?.includes(r.net));
+  const w=(pair&&b.rules?.pair_width_um?.[pair.nets[0]])||b.rules?.width_um?.[r.net]||b.line||150;
+  (r.lines||[]).forEach(([a,z,l],i)=>{
+   const width=r.width_um?.[i]||w;
+   lines.push({a,z,l,w:width,net:r.net,edge:i,key:JSON.stringify([r.net,l,width,...[a,z].sort()])});
+  });
+  for(const v of r.vias||[])vias.push({...v,net:r.net,key:JSON.stringify([r.net,v.at,v.first,v.last,v.land,v.finished])});
+ }
+ return {b,parts,lines,vias,silk:raw.silk||[],probes:raw.probes||[],debug:raw.debug,thermal:raw.thermal||null,phase:raw.phase||'file',rev:raw.revision||raw.key||'',time:raw.time};
+}
+
+function stats(f,old){
+ const prev=new Map((old?.parts||[]).map(p=>[p.id,p])),ids=new Set(f.parts.map(p=>p.id));
+ const changed=f.parts.filter(p=>{const q=prev.get(p.id);return !q||p.mpn!==q.mpn||p.rot!==q.rot||p.bottom!==q.bottom||String(p.at)!==String(q.at)||JSON.stringify(p.bind)!==JSON.stringify(q.bind)});
+ const removed=delta([...prev.keys()],ids),newParts=changed.filter(p=>!prev.has(p.id));
+ const copper=f.lines.concat(f.vias),was=(old?.lines||[]).concat(old?.vias||[]);
+ const add=delta(copper.map(p=>p.key),new Set(was.map(p=>p.key))),del=delta(was.map(p=>p.key),new Set(copper.map(p=>p.key)));
+ return {old,hot:new Set(old?changed.map(p=>p.id):[]),wire:new Set(old?add:[]),
+ text:!old?'初始帧':'器件  +'+newParts.length+'  −'+removed.length+'  改 '+(changed.length-newParts.length)+'\n线段及过孔  +'+add.length+'  −'+del.length+'\n'+[...changed.map(p=>p.id),...removed].slice(0,12).join(' · ')};
+}
+
+function list(id,values){
+ const box=$(id),old=box.value;
+ box.length=1;
+ for(const [value,label] of values)box.add(new Option(label,value));
+ if([...box.options].some(o=>o.value===old))box.value=old;
+}
+
+function show(n){
+ if(!records.length)return;
+ pos=Math.max(0,Math.min(records.length-1,n));
+ anim=1;
+ const f=records[pos],b=f.b;
+ let old=records[pos-1];
+ if(!film&&['ready','hold','preview','updated','restored','rejected'].includes(f.phase)){
+  for(let j=pos-1;j>=0;j--)if(['opened','ready','hold','updated','restored','file'].includes(records[j].phase)){old=records[j];break}
+ }
+ diff=stats(f,old);
+ $('empty').hidden=true;$('timeline').max=records.length-1;$('timeline').value=pos;
+ $('counter').textContent=(pos+1)+' / '+records.length;
+ $('mode').textContent=film?'演示 · 按最终板图展开':following?'实时 · 最近 160 帧':f.phase==='file'?'载入的板图':'记录回放';
+ $('phase').textContent=phaseName[f.phase]||f.phase;
+ const stepped=b.outline?.length>4?' · 异形阶梯板框':'';
+ $('explode').textContent=b.copper.length+'层展开';
+ $('hint').textContent=b.size.map(mm).join(' × ')+' mm  ·  '+b.copper.length+' 层'+stepped+'\n'+(f.rev?String(f.rev).slice(0,12):'候选尚未定稿')+(f.silk.length?'\n含制造丝印':b.rules?.port_labels?'\n当前帧未载入制造丝印':'');
+ const topMm2=f.parts.filter(p=>!p.bottom).reduce((s,p)=>{const bd=p.package?.body||[0,0];return s+(bd[0]*bd[1])/1e6},0);
+ const botCount=f.parts.filter(p=>p.bottom).length;
+ let boardMm2=mm(b.size[0])*mm(b.size[1]);
+ if(b.outline?.length>=3){
+  let a2=0;for(let i=0;i<b.outline.length;i++){const p0=b.outline[i],p1=b.outline[(i+1)%b.outline.length];a2+=p0[0]*p1[1]-p1[0]*p0[1]}
+  boardMm2=Math.abs(a2)/2e6;
+ }
+ const densityPct=Math.round(1000*topMm2/boardMm2)/10;
+ $('stats').innerHTML=[[botCount?'顶/底器件':'器件',botCount?(f.parts.length-botCount)+' / '+botCount:f.parts.length],['占板率',densityPct+'%'],['线段',f.lines.length],['过孔',f.vias.length]].map(([k,v])=>'<small>'+k+'<b>'+v+'</b></small>').join('');
+ $('diff').textContent=diff.text;
+ const th=f.thermal,hasHeat=!!(th&&th.hotspots?.length);
+ $('heatRow').hidden=!hasHeat;$('thermalBox').hidden=!hasHeat;
+ if(hasHeat){
+  const peak=th.hotspots[0];
+  const lines=['最差网格  +'+peak.rise_k+' K ('+peak.temp_c+'°C @ '+peak.pitch_um+' µm)'];
+  if(th.nominal_k!=null)lines.push('标称温升  +'+th.nominal_k+' K / 限值 '+th.limit_k+' K');
+  if(th.initial_rise_k!=null)lines.push('热修复前  +'+th.initial_rise_k+' K → 已采纳');
+  lines.push('热点坐标  '+peak.at.map(mm).join(', ')+' mm · L'+peak.layer);
+  lines.push(th.mesh_qualified?'网格已认证':'未实测 · 非认证热签核');
+  $('thermalInfo').textContent=lines.join('\n');
+ }else $('heat').checked=false;
+ list('layer',b.copper.map((v,i)=>[i+1,'L'+(i+1)+' · '+v+' µm '+(b.planes?.[i+1]||'')]));
+ list('net',[...new Set([...f.lines,...f.vias].map(p=>p.net))].sort().map(n=>[n,n]));
+ detail();sceneKey='';redraw();
+}
+
+function detail(){
+ const f=records[pos],p=f?.parts.find(x=>x.id===pick),debug=f?.debug;
+ const debugView=debug&&debug.id===pick;
+ const notes=$('info'),access=$('access');
+ access.hidden=!debug&&!f?.probes.some(p=>p.net==='NRST');
+ $('socket').hidden=!debug;
+ if(debug)$('socket').textContent=debug.id+' · SWD';
+ const reset=f?.probes.find(p=>p.net==='NRST');
+ $('contact').hidden=!reset;
+ if(reset)$('contact').textContent='复位探点 · L'+reset.layer;
+ if(!p){notes.textContent='点击板上器件';return}
+ const lines=[p.id+'   '+(p.bottom?'底面':'顶面'),p.mpn,p.package?.kind,p.at.map(mm).join(', ')+' mm  ·  '+p.rot+'°'];
+ if(/^TS[WM]/.test(p.package?.kind)||p.package?.source?.mating){
+  if(debugView)lines.push(mm(debug.pitch_um)+' mm  ·  从 1 脚起');
+  for(const [i,[pin]] of (p.package.sites||[]).entries()){
+   const role=debugView?debug.pins[i]:'',signal=p.bind?.[pin]||'NC';
+   lines.push(pin+'  '+signal+(role&&role!==signal?'  ('+role+')':''));
+  }
+  if(debugView&&debug.reference==='sense_only')lines.push('1 脚仅检测 '+(debug.voltage==null?'目标板电压':debug.voltage+' V'),'请核对线束方向和供电');
+ }else lines.push([...new Set(Object.values(p.bind||{}))].join(' · '));
+ notes.textContent=lines.join('\n');
+}
+
+function redraw(){if(!dirty){dirty=true;requestAnimationFrame(draw)}}
+
+function bindAttribs(buf){
+ gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+ const S=STRIDE*4;
+ gl.enableVertexAttribArray(loc.aPos);gl.vertexAttribPointer(loc.aPos,3,gl.FLOAT,false,S,0);
+ gl.enableVertexAttribArray(loc.aNorm);gl.vertexAttribPointer(loc.aNorm,3,gl.FLOAT,false,S,12);
+ gl.enableVertexAttribArray(loc.aCol);gl.vertexAttribPointer(loc.aCol,4,gl.FLOAT,false,S,24);
+ gl.enableVertexAttribArray(loc.aUV);gl.vertexAttribPointer(loc.aUV,2,gl.FLOAT,false,S,40);
+ gl.enableVertexAttribArray(loc.aMat);gl.vertexAttribPointer(loc.aMat,3,gl.FLOAT,false,S,48);
+}
+
+function draw(){
+ dirty=false;
+ const f=records[pos];
+ const W=cv.clientWidth||800, H=cv.clientHeight||600, D=Math.min(2,devicePixelRatio||1);
+ if(cv.width!==Math.round(W*D)||cv.height!==Math.round(H*D)){
+  cv.width=Math.round(W*D);cv.height=Math.round(H*D);
+  hud.width=cv.width;hud.height=cv.height;
+ }
+ hctx.setTransform(D,0,0,D,0,0);hctx.clearRect(0,0,W,H);
+ if(!f){if(gl){gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}return}
+
+ const opts={
+  theme:$('theme').value,
+  parts:$('parts').checked,
+  heatsink:$('heatsink').checked,
+  bracket:$('bracket').checked,
+  silk:$('silkToggle').checked,
+  changes:$('changes').checked,
+  xray:$('xray').checked,
+  heat:$('heat').checked,
+  spread:+$('spread').value,
+  layer:+$('layer').value,
+  net:$('net').value
+ };
+ const key=JSON.stringify([pos,film?Math.round(anim*20):1,pick,opts]);
+ if(key!==sceneKey||!sceneCache){sceneCache=buildScene(f,opts);sceneKey=key}
+ const sc=sceneCache;
+ const dpCount=(f.b.diff_pairs||[]).length;
+ $('badge').textContent='WebGL PBR · '+({black:'MATTE BLACK',green:'EMERALD GREEN',blue:'ROYAL BLUE',red:'CRIMSON RED'}[opts.theme]||'ENIG')+' · '+sc.L+'L '+sc.thick.toFixed(2)+'mm'+(dpCount?' · '+dpCount+' Diff Pairs':'');
+
+ // Compute Perspective Camera (Smooth Orbit + Pan + Zoom)
+ const radius=Math.hypot(sc.w,sc.h,sc.thick+opts.spread*(sc.L-1))*0.56;
+ const dist=Math.max(18,radius*2.25/zoom);
+ const tClamp=Math.max(0.002,Math.min(Math.PI-0.002,tilt));
+ const st=Math.sin(tClamp), ct=Math.cos(tClamp);
+ // Orbit around board center: tilt=0 looks straight down +Z with +Y up; angle rotates yaw around Z
+ const eyeDir=[st*Math.sin(-angle),-st*Math.cos(-angle),ct];
+ const upVec=tClamp<0.04?[Math.sin(-angle),Math.cos(-angle),0]:tClamp>Math.PI-0.04?[Math.sin(-angle),Math.cos(-angle),0]:[0,0,1];
+ const rightVec=V3.norm(V3.cross(V3.sub([0,0,0],eyeDir),upVec));
+ const camUp=V3.cross(rightVec,V3.sub([0,0,0],eyeDir));
+ const panScale=dist*0.00145;
+ const target=[
+  -rightVec[0]*pan[0]*panScale+camUp[0]*pan[1]*panScale,
+  -rightVec[1]*pan[0]*panScale+camUp[1]*pan[1]*panScale,
+  -rightVec[2]*pan[0]*panScale+camUp[2]*pan[1]*panScale
+ ];
+ const eye=[target[0]+eyeDir[0]*dist,target[1]+eyeDir[1]*dist,target[2]+eyeDir[2]*dist];
+ const proj=m4Persp(34*Math.PI/180,W/H,Math.max(0.5,dist*0.02),dist*8);
+ const view=m4LookAt(eye,target,upVec);
+ const mvp=m4Mul(proj,view);
+
+ if(gl&&prog){
+  gl.viewport(0,0,cv.width,cv.height);
+  gl.clearColor(0,0,0,0);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(prog);
+  gl.uniformMatrix4fv(loc.uMVP,false,mvp);
+  gl.uniform3fv(loc.uEye,eye);
+  gl.uniform2f(loc.uBoardZ,sc.zBot,sc.zTop);
+  gl.activeTexture(gl.TEXTURE0);gl.uniform1i(loc.uTex,0);
+
+  const faceAlpha=(!sc.exploded&&opts.xray)?0.68:1.0;
+  // Pass 1: Opaque PCB faces (Top L1 & Bottom L8)
+  if(sc.nTop){
+   gl.depthMask(faceAlpha>0.95);
+   gl.uniform1f(loc.uHasTex,1);gl.uniform1f(loc.uAlpha,faceAlpha);
+   gl.bindTexture(gl.TEXTURE_2D,texTop);bindAttribs(bufTop);gl.drawArrays(gl.TRIANGLES,0,sc.nTop);
+  }
+  if(sc.nBot){
+   gl.depthMask(faceAlpha>0.95);
+   gl.uniform1f(loc.uHasTex,1);gl.uniform1f(loc.uAlpha,faceAlpha);
+   gl.bindTexture(gl.TEXTURE_2D,texBot);bindAttribs(bufBot);gl.drawArrays(gl.TRIANGLES,0,sc.nBot);
+  }
+  // Pass 2: Solid 3D Components, FR-4 Edge Walls, Heatsink, PCIe Bracket, Vias
+  gl.depthMask(true);
+  if(sc.nSolid){
+   gl.uniform1f(loc.uHasTex,0);gl.uniform1f(loc.uAlpha,1);
+   bindAttribs(bufSolid);gl.drawArrays(gl.TRIANGLES,0,sc.nSolid);
+  }
+  // Pass 3: Crisp Laser-Etched IC / Inductor Top Marking Decals
+  if(sc.nAtlas){
+   gl.uniform1f(loc.uHasTex,1);gl.uniform1f(loc.uAlpha,1);
+   gl.bindTexture(gl.TEXTURE_2D,texAtlas);bindAttribs(bufAtlas);gl.drawArrays(gl.TRIANGLES,0,sc.nAtlas);
+  }
+  // Pass 4: Translucent Inner Slabs, Power Zones, X-Ray Traces & Dimmed Parts
+  if(sc.nAlpha){
+   gl.depthMask(false);
+   gl.uniform1f(loc.uHasTex,0);gl.uniform1f(loc.uAlpha,1);
+   bindAttribs(bufAlpha);gl.drawArrays(gl.TRIANGLES,0,sc.nAlpha);
+   gl.depthMask(true);
+  }
+ }
+
+ // --- 2D HUD Overlay: Accurate 3D Picking Boxes, Refdes Tags, Layer Labels, Thermal & Probe Callouts ---
+ hits=[];
+ const labels=[];
+ const facingTop=ct>=0;
+ for(const item of sc.parts){
+  if(opts.layer&&opts.layer!==item.layer)continue;
+  if(!opts.layer&&!sc.exploded&&((facingTop&&item.p.bottom)||(!facingTop&&!item.p.bottom)))continue;
+  const ht=mm(item.p.package?.height||900), z0=item.p.bottom?sc.zBot:sc.zTop, z1=z0+item.side*ht;
+  const x0=item.x-item.dx/2-sc.cx, x1=item.x+item.dx/2-sc.cx, y0=item.y-item.dy/2-sc.cy, y1=item.y+item.dy/2-sc.cy;
+  const corners=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];
+  let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9,minZ=1e9,any=false;
+  for(const c of corners){
+   const q=projectPt(mvp,c[0],c[1],c[2],W,H);if(!q)continue;
+   any=true;if(q[0]<minX)minX=q[0];if(q[0]>maxX)maxX=q[0];if(q[1]<minY)minY=q[1];if(q[1]>maxY)maxY=q[1];if(q[3]<minZ)minZ=q[3];
+  }
+  if(!any)continue;
+  hits.push({id:item.p.id,left:minX,right:maxX,top:minY,bottom:maxY,z:minZ});
+  const sel=pick===item.p.id, onNet=opts.net&&item.pins.some(q=>q.net===opts.net);
+  if(sel||($('tags').checked&&(!opts.net||onNet))){
+   const pt=projectPt(mvp,item.x-sc.cx,item.y-sc.cy,z1+item.side*0.4,W,H);
+   if(pt)labels.push([item.p.id,pt[0],pt[1],sel]);
+  }
+ }
+ hits.sort((a,b)=>b.z-a.z); // reverse() in click handler hits nearest first!
+
+ // Layer tags in exploded mode (high-contrast pill badges clear of West I/O connectors!)
+ if(sc.exploded){
+  hctx.font='600 11px Consolas,monospace';hctx.textAlign='right';
+  for(let l=1;l<=sc.L;l++){
+   if(opts.layer&&opts.layer!==l)continue;
+   const pt=projectPt(mvp,-sc.cx-3.0,sc.cy,sc.Z(l),W,H);
+   if(!pt)continue;
+   const txt='L'+l+(f.b.planes?.[l]?' · '+f.b.planes[l]:'');
+   const tw=hctx.measureText(txt).width+10;
+   hctx.fillStyle='rgba(10,18,26,0.88)';hctx.strokeStyle='rgba(75,215,186,0.55)';hctx.lineWidth=1;
+   hctx.beginPath();hctx.roundRect?hctx.roundRect(pt[0]-tw-6,pt[1]-8,tw,16,4):hctx.rect(pt[0]-tw-6,pt[1]-8,tw,16);
+   hctx.fill();hctx.stroke();
+   hctx.fillStyle='#dff4ff';hctx.fillText(txt,pt[0]-11,pt[1]+3.5);
+  }
+ }
+ // Probe callouts
+ for(const probe of f.probes){
+  const activeLayer=opts.layer||(facingTop?1:sc.L);
+  if(activeLayer!==probe.layer||(opts.net&&opts.net!==probe.net))continue;
+  const pt=projectPt(mvp,mm(probe.at[0])-sc.cx,mm(probe.at[1])-sc.cy,sc.Z(probe.layer),W,H);
+  if(pt&&(opts.net||$('tags').checked)){
+   const dy=pt[1]>H*0.45?-24:24;
+   hctx.strokeStyle='#fbdb87';hctx.lineWidth=1.1;hctx.beginPath();hctx.moveTo(pt[0],pt[1]);hctx.lineTo(pt[0],pt[1]+dy);hctx.stroke();
+   labels.push([probe.net,pt[0],pt[1]+dy,!!opts.net]);
+  }
+ }
+ // Thermal hotspot pins
+ if(opts.heat&&f.thermal?.hotspots?.length){
+  for(const hs of f.thermal.hotspots){
+   if(opts.layer&&opts.layer!==hs.layer)continue;
+   const pt=projectPt(mvp,mm(hs.at[0])-sc.cx,mm(hs.at[1])-sc.cy,sc.Z(hs.layer),W,H);
+   if(!pt)continue;
+   hctx.beginPath();hctx.arc(pt[0],pt[1],5,0,Math.PI*2);hctx.fillStyle='#ff3b30';hctx.fill();
+   hctx.beginPath();hctx.arc(pt[0],pt[1],2.2,0,Math.PI*2);hctx.fillStyle='#fff4cc';hctx.fill();
+   const dy=pt[1]>H*0.45?-28:28;
+   hctx.strokeStyle='#ff7a59';hctx.lineWidth=1.3;hctx.beginPath();hctx.moveTo(pt[0],pt[1]);hctx.lineTo(pt[0],pt[1]+dy);hctx.stroke();
+   labels.push([hs.temp_c+'°C (+'+hs.rise_k+'K @'+hs.pitch_um+'µm)',pt[0],pt[1]+dy,true]);
+  }
+ }
+ // Anti-overlap refdes pill rendering
+ const occupied=[];
+ hctx.textAlign='center';hctx.font='600 11px Consolas,monospace';
+ for(const [text,x,y,sel] of labels.sort((a,b)=>Number(b[3])-Number(a[3]))){
+  const tw=hctx.measureText(text).width+10;
+  if(occupied.some(([xx,yy,ww])=>Math.abs(x-xx)<(ww+tw)/2&&Math.abs(y-yy)<16))continue;
+  occupied.push([x,y,tw]);
+  hctx.fillStyle=sel?'#f9ff72':'rgba(12,22,32,0.86)';
+  hctx.strokeStyle=sel?'#ffffff':'rgba(90,150,170,0.45)';hctx.lineWidth=1;
+  hctx.beginPath();hctx.roundRect?hctx.roundRect(x-tw/2,y-9,tw,17,4):hctx.rect(x-tw/2,y-9,tw,17);
+  hctx.fill();hctx.stroke();
+  hctx.fillStyle=sel?'#0d1820':'#eef7fa';hctx.fillText(text,x,y+3.5);
+ }
+}
+
+// --- Playback, Live Polling & Event Wiring (100% Preserved UX) ---
+function run(on){
+ playing=on;if(!on){anim=1;redraw()}stamp=performance.now();$('play').textContent=on?'Ⅱ 暂停':'▶ 播放';
+ if(on)requestAnimationFrame(tick);
+}
+function tick(t){
+ if(!playing)return;
+ const dt=film?80:Math.min(1550,Math.max(records[pos]?.rev?1100:145,((records[pos+1]?.time||0)-(records[pos]?.time||0))/1000));
+ const fraction=(t-stamp)*parseFloat($('speed').value)/dt;
+ if(fraction>=1){
+  if(pos===records.length-1)return run(false);
+  show(pos+1);stamp=t;
+ }
+ if(film){anim=fraction>=1?0:fraction;redraw()}
+ requestAnimationFrame(tick);
+}
+function follow(v){following=v;$('live').classList.toggle('on',v);if(!v)$('status').textContent='本地回放'}
+function timeline(list,at=0){
+ run(false);records=list;show(at);
+ $('versions').classList.remove('on');$('history').classList.toggle('on',!film);$('demo').classList.toggle('on',film);
+}
+function watch(){follow(true);film=false;timeline(hist.slice(),hist.length-1);redraw()}
+function pause(){follow(false);run(false)}
+function buildFilm(){
+ if(!hist.length)return;
+ const f=film?hist[hist.length-1]:(records[pos]||hist[hist.length-1]),list=[];
+ const frame=(phase,parts,lines,vias)=>list.push({...f,phase,parts,lines,vias});
+ frame('blank',[],[],[]);
+ for(let i=0;i<f.parts.length;i+=Math.max(1,Math.ceil(f.parts.length/70)))frame('place',f.parts.slice(0,i+1),[],[]);
+ frame('place',f.parts,[],[]);
+ const count=Math.max(1,Math.min(140,f.lines.length));
+ for(let i=1;i<=count;i++)frame('route',f.parts,f.lines.slice(0,Math.ceil(f.lines.length*i/count)),f.vias.slice(0,Math.ceil(f.vias.length*i/count)));
+ frame('end',f.parts,f.lines,f.vias);
+ follow(false);film=true;timeline(list);run(true);
+}
+async function poll(){
+ let delay=320;
+ if(following){
+  try{
+   const response=await fetch('/frames?after='+cursor,{cache:'no-store'});
+   if(!response.ok)throw Error();
+   const rows=await response.json();
+   if(following){
+    for(const row of rows){cursor=row.time;hist.push(normalize(row));if(hist.length>160)hist.shift()}
+    if(rows.length){delay=45;timeline(hist.slice(),hist.length-1)}
+    $('status').textContent='● 已连接 · '+hist.length+' 帧';
+   }
+  }catch{$('status').textContent='等待本地服务…';delay=1200}
+ }
+ setTimeout(poll,delay);
+}
+async function openFiles(files){
+ if(!files.length)return;
+ try{
+  const next=[];
+  for(const file of [...files].slice(-160)){next.push(normalize(JSON.parse(await file.text())))}
+  follow(false);hist=next;cursor=0;film=false;timeline(hist.slice(),hist.length-1);
+  if(hist.length===1)seeAssembly();else{show(0);run(true)}
+ }catch{$('status').textContent='无法读取，请选择 design.json'}
+}
+$('file').onchange=e=>openFiles(e.target.files);
+window.ondragover=e=>e.preventDefault();
+window.ondrop=e=>{e.preventDefault();openFiles(e.dataTransfer.files)};
+$('live').onclick=()=>{if(following){pause();show(pos)}else{hist=[];cursor=0;watch();$('empty').hidden=false}};
+$('history').onclick=()=>{follow(false);film=false;timeline(hist.slice());if(hist.length>1)run(true)};
+$('versions').onclick=()=>{
+ const rev=hist.filter(f=>f.rev);if(!rev.length)return;
+ follow(false);film=false;timeline(rev);
+ $('history').classList.remove('on');$('versions').classList.add('on');
+ if(rev.length>1)run(true);
+};
+$('demo').onclick=buildFilm;
+$('play').onclick=()=>{
+ if(!records.length)return;
+ if(records.length===1)return buildFilm();
+ follow(false);if(playing)return run(false);
+ show(pos===records.length-1?0:pos);run(true);
+};
+$('prev').onclick=()=>{pause();show(pos-1)};$('next').onclick=()=>{pause();show(pos+1)};
+$('timeline').oninput=e=>{pause();show(+e.target.value)};
+function orient(yaw,pitch,z=0.98,px=0,py=0){angle=yaw;tilt=pitch;zoom=z;pan=[px,py];redraw()}
+function seeAssembly(){
+ pause();show(records.length-1);
+ for(const id of ['changes','tags','xray','heat'])$(id).checked=false;
+ $('parts').checked=true;$('layer').value='0';$('spread').value=0;$('net').value='';
+ $('explode').classList.remove('on');
+ pick='';detail();orient(-0.46,0.86,0.94,30,-8);
+}
+$('socket').onclick=()=>{
+ const f=records[pos];if(!f?.debug)return;
+ pause();$('layer').value='0';$('spread').value=0;$('net').value='';$('parts').checked=true;
+ pick=f.debug.id;detail();orient(0,0.01,1.1);
+};
+$('contact').onclick=()=>{
+ const q=records[pos]?.probes.find(p=>p.net==='NRST');if(!q)return;
+ pause();$('layer').value='0';$('spread').value=0;$('net').value=q.net;
+ pick='';detail();orient(0,q.layer===1?0.01:Math.PI-0.01,1.1);
+ $('info').textContent=q.net+'  ·  L'+q.layer+'\n板顶坐标 '+q.at.map(mm).join(', ')+' mm\n探点直径 '+mm(q.copper_um)+' mm\n面向当前板面显示';
+};
+$('assembly').onclick=()=>{if(records.length)seeAssembly()};
+$('top').onclick=()=>{$('spread').value=0;$('explode').classList.remove('on');orient(0,0.01,0.96,14,0)};
+$('back').onclick=()=>{$('spread').value=0;$('explode').classList.remove('on');orient(0.45,Math.PI-0.68,0.98,-14,0)};
+$('iso').onclick=()=>{$('spread').value=0;$('explode').classList.remove('on');orient(-0.46,0.86,0.94,30,-8)};
+$('reset').onclick=()=>orient(angle,tilt,0.96,0,0);
+$('explode').onclick=()=>{const on=!+$('spread').value;$('spread').value=on?5:0;$('layer').value='0';$('explode').classList.toggle('on',on);orient(-0.42,1.02,0.86,20,0)};
+for(const id of ['theme','spread','layer','net','tags','parts','heatsink','bracket','silkToggle','changes','xray','heat'])$(id).oninput=redraw;
+
+let drag=null;
+cv.oncontextmenu=e=>e.preventDefault();
+cv.ondblclick=()=>orient(-0.46,0.88,1.12);
+cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,yaw:angle,tilt,pan,move:e.button===2||e.shiftKey};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{
+ if(!drag)return;
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(drag.move)pan=[drag.pan[0]+dx,drag.pan[1]+dy];
+ else{angle=drag.yaw+dx*0.0075;tilt=Math.max(0.002,Math.min(Math.PI-0.002,drag.tilt+dy*0.0085))}
+ redraw();
+};
+cv.onpointerup=e=>{
+ if(drag&&!drag.move&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4){
+  const x=e.offsetX,y=e.offsetY;
+  pick=hits.slice().reverse().find(r=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)?.id||'';
+  detail();redraw();
+ }
+ drag=null;
+};
+cv.onpointercancel=()=>drag=null;
+window.addEventListener('keydown',e=>{
+ if(['INPUT','SELECT','BUTTON'].includes(e.target.tagName))return;
+ if(e.code==='Space'){e.preventDefault();$('play').click()}
+ if(e.key==='ArrowLeft')$('prev').click();
+ if(e.key==='ArrowRight')$('next').click();
+});
+cv.onwheel=e=>{e.preventDefault();zoom=Math.min(12,Math.max(0.32,zoom*Math.exp(-0.0011*e.deltaY)));redraw()};
+new ResizeObserver(redraw).observe(cv);
+
+initGL();
+const embedded=JSON.parse($('embedded').textContent);
+if(embedded.length){
+ hist=embedded.map(normalize);film=false;follow(false);timeline(hist.slice());
+ if(hist.length===1)seeAssembly();else run(true);
+}
+if(!embedded.length&&location.protocol==='http:'){watch();poll()}else $('live').hidden=true;
+</script></html>
