@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from . import __version__
 from .config import FRONTEND_DIST_DIR, ensure_data_dirs
 from .db import init_db
-from .routers import agent, auth, pipelines, projects, providers
+from .routers import agent, analytics, auth, pipelines, projects, providers
 
 
 @asynccontextmanager
@@ -49,6 +49,7 @@ app.include_router(providers.router)
 app.include_router(projects.router)
 app.include_router(pipelines.router)
 app.include_router(agent.router)
+app.include_router(analytics.router)
 
 
 @app.get("/api/ping")

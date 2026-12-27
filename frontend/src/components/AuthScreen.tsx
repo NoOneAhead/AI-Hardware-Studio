@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { ArrowRight, Box, Cpu, KeyRound, Layers, ShieldCheck, Sparkles, Sun, Moon } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
+import { trackEvent } from '../lib/analytics'
 import { Logo } from './Logo'
 
 export function AuthScreen() {
@@ -279,6 +280,7 @@ export function AuthScreen() {
                 type="button"
                 disabled={submitting}
                 onClick={async () => {
+                  trackEvent('click', 'btn:quick_demo_enter')
                   setSubmitting(true)
                   try {
                     await quickDemoEnter()

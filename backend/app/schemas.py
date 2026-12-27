@@ -124,3 +124,28 @@ class ChatSendRequest(BaseModel):
     provider_id: str | None = None
     model_override: str | None = None
     allow_atlas: bool | None = None
+
+
+# --- Analytics & Telemetry ---
+
+class AnalyticsEventItem(BaseModel):
+    event_type: str = Field(min_length=1, max_length=48)
+    event_name: str = Field(min_length=1, max_length=120)
+    path: str = Field(default="", max_length=240)
+    session_id: str = Field(default="", max_length=80)
+    project_id: str = Field(default="", max_length=64)
+    referrer: str = Field(default="", max_length=240)
+    duration_ms: int | None = None
+    meta: dict[str, Any] = Field(default_factory=dict)
+
+
+class AnalyticsCollectRequest(BaseModel):
+    event_type: str | None = Field(default=None, max_length=48)
+    event_name: str | None = Field(default=None, max_length=120)
+    path: str = Field(default="", max_length=240)
+    session_id: str = Field(default="", max_length=80)
+    project_id: str = Field(default="", max_length=64)
+    referrer: str = Field(default="", max_length=240)
+    duration_ms: int | None = None
+    meta: dict[str, Any] = Field(default_factory=dict)
+    events: list[AnalyticsEventItem] | None = None

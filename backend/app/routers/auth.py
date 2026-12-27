@@ -22,9 +22,11 @@ from ..security import (
     generate_pkce_pair,
     get_current_user,
     hash_password,
+    is_configured_admin_email,
     mask_secret,
     verify_password,
 )
+from .analytics import record_analytics_event
 from ..services.repo_bridge import compute_project_homology, seed_project_workspace
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -78,7 +80,7 @@ def _seed_welcome_project(conn: Any, user_id: str) -> None:
 
 
 @router.post("/register")
-def register(payload: RegisterRequest, response: Response) -> dict[str, Any]:
+def register(payload: RegisterRequest, request: Request, response: Response) -> dict[str, Any]:
     email = payload.email.strip().lower()
     username = payload.username.strip()
     display_name = payload.display_name.strip() or username
@@ -93,32 +95,40 @@ def register(payload: RegisterRequest, response: Response) -> dict[str, Any]:
         if exists:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email or username already registered")
 
+        user_count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        assigned_role = "admin" if (user_count == 0 or is_configured_admin_email(email)) else "engineer"
+
         conn.execute(
             """
             INSERT INTO users (id, email, username, display_name, password_hash, role, created_at)
-            VALUES (?, ?, ?, ?, ?, 'engineer', ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (user_id, email, username, display_name, hash_password(payload.password), now),
+            (user_id, email, username, display_name, hash_password(payload.password), assigned_role, now),
         )
         _seed_welcome_project(conn, user_id)
 
     token = create_access_token(user_id, email)
     _set_session_cookie(response, token)
-    return {
-        "access_token": token,
-        "user": {
-            "id": user_id,
-            "email": email,
-            "username": username,
-            "display_name": display_name,
-            "role": "engineer",
-            "created_at": now,
-        },
+    user_obj = {
+        "id": user_id,
+        "email": email,
+        "username": username,
+        "display_name": display_name,
+        "role": assigned_role,
+        "created_at": now,
     }
+    record_analytics_event(
+        request=request,
+        event_type="auth_register",
+        event_name=f"register:{assigned_role}",
+        path="/api/auth/register",
+        user=user_obj,
+    )
+    return {"access_token": token, "user": user_obj}
 
 
 @router.post("/login")
-def login(payload: LoginRequest, response: Response) -> dict[str, Any]:
+def login(payload: LoginRequest, request: Request, response: Response) -> dict[str, Any]:
     ident = payload.identifier.strip().lower()
     with db_conn() as conn:
         row = conn.execute(
@@ -131,17 +141,22 @@ def login(payload: LoginRequest, response: Response) -> dict[str, Any]:
 
     token = create_access_token(row["id"], row["email"])
     _set_session_cookie(response, token)
-    return {
-        "access_token": token,
-        "user": {
-            "id": row["id"],
-            "email": row["email"],
-            "username": row["username"],
-            "display_name": row["display_name"],
-            "role": row["role"],
-            "created_at": row["created_at"],
-        },
+    user_obj = {
+        "id": row["id"],
+        "email": row["email"],
+        "username": row["username"],
+        "display_name": row["display_name"],
+        "role": row["role"],
+        "created_at": row["created_at"],
     }
+    record_analytics_event(
+        request=request,
+        event_type="auth_login",
+        event_name="login:success",
+        path="/api/auth/login",
+        user=user_obj,
+    )
+    return {"access_token": token, "user": user_obj}
 
 
 @router.post("/logout")

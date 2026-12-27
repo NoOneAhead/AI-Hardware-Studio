@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { ArrowRight, Box, FolderPlus, Lock, Plus, Trash2, X } from 'lucide-react'
 import { api } from '../lib/api'
+import { trackEvent } from '../lib/analytics'
 import type { BenchmarkTemplate, ProjectRecord } from '../lib/types'
 
 interface Props {
@@ -34,6 +35,7 @@ export function ProjectsDashboard({
     setCreating(true)
     try {
       const res = await api.createProject({ name, description: desc, template_id: selectedTpl })
+      trackEvent('feature_use', `project:create:${selectedTpl}`, { projectId: res.project.id })
       await onRefresh()
       setShowCreateModal(false)
       setName('')

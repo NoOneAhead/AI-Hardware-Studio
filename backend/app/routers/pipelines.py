@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 from typing import Any, AsyncIterator
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from ..config import get_repo_paths
@@ -20,6 +20,7 @@ from ..services.repo_bridge import (
     probe_ecosystem_health,
     run_pipeline_stage,
 )
+from .analytics import record_analytics_event
 
 router = APIRouter(tags=["pipelines"])
 
@@ -76,8 +77,17 @@ def list_runs(
 async def trigger_pipeline_run(
     project_id: str,
     payload: PipelineRunRequest,
+    request: Request,
     user: dict[str, Any] = Depends(get_current_user),
 ) -> StreamingResponse:
+    record_analytics_event(
+        request=request,
+        event_type="pipeline_run",
+        event_name=f"run:{payload.stage}",
+        path=f"/api/projects/{project_id}/runs",
+        user=user,
+        project_id=project_id,
+    )
     with db_conn() as conn:
         proj = conn.execute(
             "SELECT * FROM projects WHERE id = ? AND user_id = ?",

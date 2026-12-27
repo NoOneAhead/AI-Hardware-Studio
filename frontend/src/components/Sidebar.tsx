@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Cpu,
   FolderKanban,
   KeyRound,
@@ -14,7 +15,7 @@ import { useTheme } from '../contexts/ThemeContext'
 import type { ProjectRecord } from '../lib/types'
 import { Logo } from './Logo'
 
-export type NavTab = 'studio' | 'projects' | 'providers' | 'toolchains'
+export type NavTab = 'studio' | 'projects' | 'providers' | 'toolchains' | 'analytics'
 
 interface Props {
   activeTab: NavTab
@@ -55,6 +56,9 @@ export function Sidebar({
       badge: providerCount > 0 ? String(providerCount) : '未配',
     },
     { id: 'toolchains', label: '引擎与工具链', icon: Wrench },
+    ...(user?.role === 'admin'
+      ? [{ id: 'analytics' as NavTab, label: '后台数据统计', icon: BarChart3, badge: 'ADMIN' }]
+      : []),
   ]
 
   return (

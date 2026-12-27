@@ -122,6 +122,32 @@ CREATE TABLE IF NOT EXISTS studio_settings (
     value_json TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS analytics_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    event_name TEXT NOT NULL,
+    path TEXT NOT NULL DEFAULT '',
+    user_id TEXT NOT NULL DEFAULT '',
+    username TEXT NOT NULL DEFAULT '',
+    session_id TEXT NOT NULL DEFAULT '',
+    project_id TEXT NOT NULL DEFAULT '',
+    ip_address TEXT NOT NULL DEFAULT '',
+    ip_masked TEXT NOT NULL DEFAULT '',
+    country TEXT NOT NULL DEFAULT '',
+    city TEXT NOT NULL DEFAULT '',
+    user_agent TEXT NOT NULL DEFAULT '',
+    device_type TEXT NOT NULL DEFAULT 'desktop',
+    referrer TEXT NOT NULL DEFAULT '',
+    duration_ms INTEGER,
+    meta_json TEXT NOT NULL DEFAULT '{}'
+);
+
+CREATE INDEX IF NOT EXISTS idx_analytics_created ON analytics_events(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_analytics_type_name ON analytics_events(event_type, event_name);
+CREATE INDEX IF NOT EXISTS idx_analytics_ip ON analytics_events(ip_address);
+CREATE INDEX IF NOT EXISTS idx_analytics_session ON analytics_events(session_id);
 """
 
 
@@ -140,6 +166,12 @@ def init_db(db_path: Path | None = None) -> None:
     conn = sqlite3.connect(str(path))
     try:
         conn.executescript(SCHEMA_SQL)
+        # Ensure at least the earliest registered user is admin if no admin exists yet
+        admin_cnt = conn.execute("SELECT COUNT(*) FROM users WHERE role = 'admin'").fetchone()[0]
+        if admin_cnt == 0:
+            first = conn.execute("SELECT id FROM users ORDER BY created_at ASC LIMIT 1").fetchone()
+            if first is not None:
+                conn.execute("UPDATE users SET role = 'admin' WHERE id = ?", (first[0],))
         conn.commit()
     finally:
         conn.close()

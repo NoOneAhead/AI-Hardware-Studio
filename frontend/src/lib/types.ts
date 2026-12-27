@@ -219,3 +219,62 @@ export interface EcosystemHealth {
   atlas_available: boolean
   atlas_enabled: boolean
 }
+
+export interface AnalyticsOverview {
+  days: number
+  mask_ip: boolean
+  source: 'backend_sqlite' | 'cloudflare_edge_d1' | 'browser_local_preview'
+  kpi: {
+    total_events: number
+    page_views: number
+    interactions: number
+    compute_actions: number
+    unique_visitors: number
+    unique_ips: number
+    active_users: number
+    today_events: number
+    today_unique_ips: number
+    today_visitors: number
+  }
+  series: { bucket: string; events: number; page_views: number; unique_ips: number }[]
+  top_events: { event_type: string; event_name: string; count: number; unique_ips: number }[]
+  devices: { device_type: string; count: number }[]
+  countries: { country: string; count: number; unique_ips: number }[]
+  top_ips: {
+    ip: string
+    country: string
+    city: string
+    hits: number
+    actions: number
+    last_user: string
+    last_seen: string
+  }[]
+}
+
+export interface AnalyticsEventRow {
+  id: number
+  created_at: string
+  event_type: string
+  event_name: string
+  path: string
+  user_id: string
+  username: string
+  session_id: string
+  project_id: string
+  ip: string
+  country: string
+  city: string
+  device_type: string
+  user_agent?: string
+  referrer?: string
+  duration_ms?: number | null
+  meta: Record<string, unknown>
+}
+
+export interface AnalyticsEventsPage {
+  total: number
+  limit: number
+  offset: number
+  mask_ip: boolean
+  events: AnalyticsEventRow[]
+}

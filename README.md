@@ -85,6 +85,13 @@ python -m pytest tests/test_studio_api.py -v
 
 ---
 
+## Admin Analytics & Visitor Audit Dashboard
+
+- **Built-In Admin Dashboard (`后台数据统计`)**: Restricted strictly to admin accounts (the first registered user or emails listed in `STUDIO_ADMIN_EMAILS`; non-admins receive `HTTP 403`). Tracks timestamps, client IP (with 1-click Masked `a.b.c.*` vs Raw IP toggle), country/city, device type, page views, clicks, 3D/2D/BOM interactions, pipeline runs, and AI chat usage, with UTF-8 CSV export.
+- **Public GitHub Pages Edge Collector ([edge-analytics/](edge-analytics/README.md))**: Includes a zero-cost **Cloudflare Worker + D1 SQLite** collector (100,000 free requests/day) implementing the exact same `/api/analytics/*` contract so global visitors to `https://nooneahead.github.io/AI-Hardware-Studio/` are tracked with real `CF-Connecting-IP` and geolocation.
+
+---
+
 ## Engineering Honesty & Security
 
 - All automated hardware deliverables retain `status: "review_only"`, `measured: false`, `qualified: false`, and `production: false` until physical EVT/DVT bench validation and qualified human engineering sign-off.

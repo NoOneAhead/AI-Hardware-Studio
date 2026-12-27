@@ -16,6 +16,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { api } from '../lib/api'
+import { trackEvent } from '../lib/analytics'
 import type { ProviderConfig, ProviderPreset, ProviderType, RoleRouteMap } from '../lib/types'
 
 interface Props {
@@ -76,6 +77,7 @@ export function ProviderHub({ providers, routes, onRefresh, oauthBanner }: Props
   }
 
   const handleOpenRouterOAuth = async () => {
+    trackEvent('click', 'btn:openrouter_oauth')
     setOauthStarting(true)
     try {
       const res = await api.startOpenRouterOAuth()
@@ -115,6 +117,7 @@ export function ProviderHub({ providers, routes, onRefresh, oauthBanner }: Props
         default_model: defaultModel,
         is_default: isDefault,
       })
+      trackEvent('feature_use', `provider:add:${providerType}`)
       await onRefresh()
       setShowModal(false)
     } catch (err) {
@@ -125,6 +128,7 @@ export function ProviderHub({ providers, routes, onRefresh, oauthBanner }: Props
   }
 
   const handleTest = async (id: string) => {
+    trackEvent('click', 'btn:provider_test')
     setTestingId(id)
     try {
       const res = await api.testProvider(id)

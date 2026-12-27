@@ -22,6 +22,7 @@ import type {
   RoleRouteMap,
 } from './lib/types'
 import { AgentChatPanel } from './components/AgentChatPanel'
+import { AnalyticsDashboard } from './components/AnalyticsDashboard'
 import { ArtifactsInspector } from './components/ArtifactsInspector'
 import { AuthScreen } from './components/AuthScreen'
 import { HomologyBar } from './components/HomologyBar'
@@ -31,6 +32,7 @@ import { ProviderHub } from './components/ProviderHub'
 import { type NavTab, Sidebar } from './components/Sidebar'
 import { ToolchainsView } from './components/ToolchainsView'
 import { Viewport3D } from './components/Viewport3D'
+import { trackEvent } from './lib/analytics'
 
 type StudioStageTab = '3d' | 'overview' | 'drawings' | 'bom' | 'code' | 'pipeline'
 
@@ -116,6 +118,20 @@ export default function App() {
     }
   }, [user, activeProjectId, loadProjectDetail])
 
+  // Track real page views across tabs (including initial Auth page)
+  useEffect(() => {
+    if (loading) return
+    if (!user) {
+      trackEvent('page_view', 'view:auth', { path: '/auth' })
+      return
+    }
+    trackEvent('page_view', `view:${activeTab}`, {
+      path: `/${activeTab}`,
+      username: user.username,
+      projectId: activeProjectId || '',
+    })
+  }, [loading, user, activeTab, activeProjectId])
+
   if (loading) {
     return (
       <div className="h-screen w-screen bg-lab-grid flex items-center justify-center">
@@ -185,6 +201,8 @@ export default function App() {
 
         {activeTab === 'toolchains' && <ToolchainsView health={health} onRefresh={loadGlobalData} />}
 
+        {activeTab === 'analytics' && user.role === 'admin' && <AnalyticsDashboard />}
+
         {activeTab === 'studio' && (
           <>
             {projectDetail ? (
@@ -219,6 +237,12 @@ export default function App() {
                     {api.exportZipUrl(projectDetail.project.id) ? (
                       <a
                         href={api.exportZipUrl(projectDetail.project.id)!}
+                        onClick={() =>
+                          trackEvent('click', 'btn:export_zip', {
+                            projectId: projectDetail.project.id,
+                            username: user.username,
+                          })
+                        }
                         className="btn-ghost rounded-lg px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5"
                         title="下载完整三仓交付包 ZIP"
                       >
@@ -228,6 +252,10 @@ export default function App() {
                     ) : (
                       <button
                         onClick={() => {
+                          trackEvent('click', 'btn:export_telemetry', {
+                            projectId: projectDetail.project.id,
+                            username: user.username,
+                          })
                           const blob = new Blob([JSON.stringify(projectDetail.telemetry, null, 2)], {
                             type: 'application/json',
                           })
@@ -264,7 +292,13 @@ export default function App() {
                         return (
                           <button
                             key={t.id}
-                            onClick={() => setStageTab(t.id)}
+                            onClick={() => {
+                              setStageTab(t.id)
+                              trackEvent('feature_use', `stage:${t.id}`, {
+                                projectId: projectDetail.project.id,
+                                username: user.username,
+                              })
+                            }}
                             className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
                               active
                                 ? 'bg-sky-500/16 text-sky-400 border border-sky-500/30'

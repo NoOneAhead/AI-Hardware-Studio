@@ -36,6 +36,7 @@ jobs:
         working-directory: frontend
         env:
           VITE_BASE_PATH: /AI-Hardware-Studio/
+          VITE_ANALYTICS_ENDPOINT: ${{ vars.VITE_ANALYTICS_ENDPOINT || '' }}
         run: npm run build
 
       - name: Upload Pages artifact

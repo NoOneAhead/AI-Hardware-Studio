@@ -5,13 +5,15 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import ipaddress
+import os
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import jwt
 from cryptography.fernet import Fernet, InvalidToken
-from fastapi import Cookie, Depends, Header, HTTPException, status
+from fastapi import Cookie, Depends, Header, HTTPException, Request, status
 
 from .config import load_or_create_master_secret
 from .db import db_conn
@@ -121,6 +123,90 @@ def get_current_user(
     if row is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
     return dict(row)
+
+
+def get_optional_user(
+    authorization: str | None = Header(default=None),
+    studio_session: str | None = Cookie(default=None),
+) -> dict[str, Any] | None:
+    token: str | None = None
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
+    elif studio_session:
+        token = studio_session.strip()
+    if not token:
+        return None
+    try:
+        claims = jwt.decode(token, _jwt_secret(), algorithms=[JWT_ALGORITHM])
+    except jwt.PyJWTError:
+        return None
+    user_id = claims.get("sub")
+    if not user_id:
+        return None
+    with db_conn() as conn:
+        row = conn.execute(
+            "SELECT id, email, username, display_name, role, created_at FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+    return dict(row) if row is not None else None
+
+
+def require_admin(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    if user.get("role") != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required to access analytics dashboard",
+        )
+    return user
+
+
+def is_configured_admin_email(email: str) -> bool:
+    raw = os.environ.get("STUDIO_ADMIN_EMAILS", "").strip()
+    if not raw:
+        return False
+    allowed = {e.strip().lower() for e in raw.split(",") if e.strip()}
+    return email.strip().lower() in allowed
+
+
+def extract_client_ip(request: Request) -> str:
+    for hdr in ("cf-connecting-ip", "x-real-ip", "x-forwarded-for"):
+        val = request.headers.get(hdr, "").strip()
+        if val:
+            first = val.split(",", 1)[0].strip()
+            if first:
+                return first[:64]
+    if request.client and request.client.host:
+        return str(request.client.host)[:64]
+    return "unknown"
+
+
+def mask_ip_address(ip_str: str) -> str:
+    s = (ip_str or "").strip()
+    if not s or s == "unknown":
+        return "unknown"
+    try:
+        ip_obj = ipaddress.ip_address(s)
+        if isinstance(ip_obj, ipaddress.IPv4Address):
+            parts = s.split(".")
+            return f"{parts[0]}.{parts[1]}.{parts[2]}.*"
+        # IPv6: preserve first 3 hextets
+        exploded = ip_obj.exploded.split(":")
+        return f"{exploded[0]}:{exploded[1]}:{exploded[2]}::*"
+    except ValueError:
+        return s[:6] + ".*" if len(s) > 6 else "***"
+
+
+def detect_device_type(user_agent: str) -> str:
+    ua = (user_agent or "").lower()
+    if not ua:
+        return "unknown"
+    if any(k in ua for k in ("bot", "crawler", "spider", "curl", "python-httpx", "headless")):
+        return "bot"
+    if any(k in ua for k in ("ipad", "tablet")):
+        return "tablet"
+    if any(k in ua for k in ("iphone", "android", "mobile")):
+        return "mobile"
+    return "desktop"
 
 
 def generate_pkce_pair() -> tuple[str, str]:

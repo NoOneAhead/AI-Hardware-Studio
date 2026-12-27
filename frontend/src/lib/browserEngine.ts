@@ -309,11 +309,14 @@ export const browserEngine = {
         email: 'guest@hardware.studio',
         username: 'guest_engineer',
         display_name: '访客硬件总师',
-        role: 'engineer',
+        role: 'admin',
         password_hash: await sha256Hex('guest-local-session'),
         created_at: new Date().toISOString(),
       }
       users.push(demo)
+      writeJson(STORAGE_USERS, users)
+    } else if (demo.role !== 'admin') {
+      demo.role = 'admin'
       writeJson(STORAGE_USERS, users)
     }
     localStorage.setItem(STORAGE_SESSION, demo.id)
@@ -333,7 +336,7 @@ export const browserEngine = {
       email,
       username,
       display_name: payload.display_name.trim() || username,
-      role: 'engineer',
+      role: users.length === 0 ? 'admin' : 'engineer',
       password_hash: await sha256Hex(payload.password),
       created_at: new Date().toISOString(),
     }

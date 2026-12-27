@@ -1,0 +1,11 @@
+name = "ai-hardware-studio-analytics"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://nooneahead.github.io,http://127.0.0.1:8780,http://127.0.0.1:5173"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "studio_analytics"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"

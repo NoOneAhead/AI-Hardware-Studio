@@ -128,3 +128,72 @@ def test_full_auth_provider_project_homology_and_security(client: TestClient) ->
     assert z.status_code == 200
     assert z.headers["content-type"] == "application/zip"
     assert len(z.content) > 10_000
+
+    # 12. Admin role & analytics telemetry + IP masking + 403 RBAC enforcement
+    assert reg.json()["user"]["role"] == "admin"
+
+    # Register a second non-admin engineer
+    reg2 = client.post(
+        "/api/auth/register",
+        json={
+            "email": "member@aistudio.dev",
+            "username": "member",
+            "display_name": "Engineer Member",
+            "password": "MemberPassword123!",
+        },
+    )
+    assert reg2.status_code == 200
+    assert reg2.json()["user"]["role"] == "engineer"
+    member_headers = {"Authorization": f"Bearer {reg2.json()['access_token']}"}
+
+    # Non-admin MUST receive HTTP 403 on all admin analytics endpoints
+    assert client.get("/api/analytics/overview", headers=member_headers).status_code == 403
+    assert client.get("/api/analytics/events", headers=member_headers).status_code == 403
+    assert client.get("/api/analytics/export.csv", headers=member_headers).status_code == 403
+
+    # Collect public/user click events with proxy IP + geo headers
+    col = client.post(
+        "/api/analytics/collect",
+        headers={
+            **member_headers,
+            "X-Forwarded-For": "203.0.113.42, 10.0.0.1",
+            "CF-IPCountry": "SG",
+            "CF-IPCity": "Singapore",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+        },
+        json={
+            "events": [
+                {"event_type": "page_view", "event_name": "view:studio", "path": "/studio", "session_id": "ses_demo01"},
+                {"event_type": "feature_use", "event_name": "stage:3d", "path": "/studio", "session_id": "ses_demo01", "project_id": stm_id},
+                {"event_type": "click", "event_name": "btn:export_zip", "path": "/studio", "session_id": "ses_demo01"},
+            ]
+        },
+    )
+    assert col.status_code == 200
+    assert col.json()["recorded"] == 3
+
+    # Admin reads masked overview & events -> IP must be masked 203.0.113.*
+    ov_masked = client.get("/api/analytics/overview?days=7&mask_ip=true", headers=headers)
+    assert ov_masked.status_code == 200
+    ov_data = ov_masked.json()
+    assert ov_data["kpi"]["total_events"] >= 5
+    assert ov_data["kpi"]["unique_ips"] >= 2
+    assert any(row["ip"] == "203.0.113.*" for row in ov_data["top_ips"])
+    assert "203.0.113.42" not in ov_masked.text
+
+    # Admin toggles raw IP -> full IP visible
+    ev_raw = client.get("/api/analytics/events?days=7&mask_ip=false&search=stage:3d", headers=headers)
+    assert ev_raw.status_code == 200
+    ev_list = ev_raw.json()["events"]
+    assert len(ev_list) == 1
+    assert ev_list[0]["ip"] == "203.0.113.42"
+    assert ev_list[0]["country"] == "SG"
+    assert ev_list[0]["city"] == "Singapore"
+    assert ev_list[0]["device_type"] == "desktop"
+
+    # Admin exports CSV cleanly
+    csv_resp = client.get("/api/analytics/export.csv?days=7&mask_ip=true", headers=headers)
+    assert csv_resp.status_code == 200
+    assert "text/csv" in csv_resp.headers["content-type"]
+    assert "203.0.113.*" in csv_resp.text
+    assert "203.0.113.42" not in csv_resp.text

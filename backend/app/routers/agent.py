@@ -7,13 +7,14 @@ import uuid
 from pathlib import Path
 from typing import Any, AsyncIterator
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from ..db import db_conn, utc_now
 from ..schemas import ChatSendRequest
 from ..security import decrypt_secret, get_current_user
 from ..services.agent_orchestrator import run_orchestrator_turn
+from .analytics import record_analytics_event
 
 router = APIRouter(prefix="/api/projects/{project_id}", tags=["agent"])
 
@@ -107,8 +108,17 @@ def clear_messages(
 async def chat_with_orchestrator(
     project_id: str,
     payload: ChatSendRequest,
+    request: Request,
     user: dict[str, Any] = Depends(get_current_user),
 ) -> StreamingResponse:
+    record_analytics_event(
+        request=request,
+        event_type="agent_chat",
+        event_name="chat:send",
+        path=f"/api/projects/{project_id}/chat",
+        user=user,
+        project_id=project_id,
+    )
     with db_conn() as conn:
         proj = conn.execute(
             "SELECT * FROM projects WHERE id = ? AND user_id = ?",
