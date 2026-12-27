@@ -1,0 +1,69 @@
+{
+  "schema": "ai-mcad/mechanical-bom/1.0",
+  "board_name": "raspberry-pi-5-8L",
+  "design_sha256": "4d54f5af25987db6cc08940a62dd5aed63616a3e827c33d866e41577120cf4c0",
+  "contract_sha256": "7ed8b03fc68ea2dae98517bffb237f934303257e9553d59d610e85027b111051",
+  "process": "fdm_3d_print",
+  "summary": {
+    "line_items": 6,
+    "total_parts_count": 15,
+    "hardware_parts_count": 13,
+    "total_mass_g": 47.22
+  },
+  "items": [
+    {
+      "part_name": "bottom_shell",
+      "category": "enclosure",
+      "spec": "FDM Printed Lower Shell (raspberry-pi-5-8L-fdm_3d_print)",
+      "material": "PETG-CF",
+      "quantity": 1,
+      "unit_mass_g": 21.372,
+      "total_mass_g": 21.372
+    },
+    {
+      "part_name": "top_shell",
+      "category": "enclosure",
+      "spec": "FDM Printed Upper Shell (raspberry-pi-5-8L-fdm_3d_print)",
+      "material": "PETG-CF",
+      "quantity": 1,
+      "unit_mass_g": 21.362,
+      "total_mass_g": 21.362
+    },
+    {
+      "part_name": "fasteners_top",
+      "category": "fastener",
+      "spec": "ISO 10642 M2.5x25 Countersunk Hex Socket Screw",
+      "material": "SS304 Stainless Steel",
+      "quantity": 4,
+      "unit_mass_g": 0.93,
+      "total_mass_g": 3.719
+    },
+    {
+      "part_name": "heat_set_inserts",
+      "category": "insert",
+      "spec": "M2.5x4.2 Knurled Heat-Set Threaded Insert",
+      "material": "C36000 Brass",
+      "quantity": 4,
+      "unit_mass_g": 0.121,
+      "total_mass_g": 0.483
+    },
+    {
+      "part_name": "led_light_pipes",
+      "category": "light_pipe",
+      "spec": "Optical LED Light Pipe (2-LED Bar) (0.15 mm Radial Fit)",
+      "material": "Optical PMMA / Polycarbonate",
+      "quantity": 1,
+      "unit_mass_g": 0.064,
+      "total_mass_g": 0.064
+    },
+    {
+      "part_name": "rubber_feet",
+      "category": "rubber_foot",
+      "spec": "Dia 7.0 x 1.2 mm Anti-Slip Adhesive Silicone Foot",
+      "material": "Silicone Elastomer (Shore 60A)",
+      "quantity": 4,
+      "unit_mass_g": 0.054,
+      "total_mass_g": 0.217
+    }
+  ]
+}

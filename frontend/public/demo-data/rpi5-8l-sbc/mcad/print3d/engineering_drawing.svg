@@ -2322,7 +2322,7 @@
 <line class="border" x1="204.20" y1="209.05" x2="204.20" y2="231.05"/>
 <text class="tbhdr" x="131.60" y="205.55">AI-MCAD | RASPBERRY-PI-5-8L ENCLOSURE</text>
 <text class="tbval" x="131.60" y="213.55">PROCESS: fdm_3d_print | TOL +/-0.20 mm</text>
-<text class="tbval" x="207.20" y="213.55">UNITS: mm | DATE: 2026-12-26</text>
+<text class="tbval" x="207.20" y="213.55">UNITS: mm | DATE: 2026-12-27</text>
 <text class="tbkey" x="131.60" y="218.05">SIZE: 90.40 x 60.20 x 26.87 mm</text>
 <text class="tbkey" x="207.20" y="218.05">FINISH: Ra 6.3 um</text>
 <text class="tbval" x="131.60" y="224.55">DESIGN SHA256: 4d54f5af25987db6</text>

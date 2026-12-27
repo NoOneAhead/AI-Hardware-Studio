@@ -66,7 +66,7 @@ def export_benchmark(template_id: str) -> dict:
         shutil.rmtree(dest)
     dest.mkdir(parents=True, exist_ok=True)
 
-    # Copy sanitized HTML viewers & SVGs
+    # Copy sanitized HTML viewers, SVGs & mechanical BOMs
     for rel in [
         "mcad/viewer.html",
         "eda/pcb_3d.html",
@@ -74,6 +74,9 @@ def export_benchmark(template_id: str) -> dict:
         "mcad/cnc/engineering_drawing.svg",
         "mcad/print3d/engineering_drawing.svg",
         "mcad/sheet_metal/engineering_drawing.svg",
+        "mcad/cnc/mechanical_bom.json",
+        "mcad/print3d/mechanical_bom.json",
+        "mcad/sheet_metal/mechanical_bom.json",
     ]:
         src = stage / rel
         if src.is_file():

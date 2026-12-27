@@ -1,0 +1,69 @@
+{
+  "schema": "ai-mcad/mechanical-bom/1.0",
+  "board_name": "raspberry-pi-5-8L",
+  "design_sha256": "4d54f5af25987db6cc08940a62dd5aed63616a3e827c33d866e41577120cf4c0",
+  "contract_sha256": "7ed8b03fc68ea2dae98517bffb237f934303257e9553d59d610e85027b111051",
+  "process": "cnc_3axis",
+  "summary": {
+    "line_items": 6,
+    "total_parts_count": 13,
+    "hardware_parts_count": 11,
+    "total_mass_g": 132.84
+  },
+  "items": [
+    {
+      "part_name": "cnc_top_armor",
+      "category": "enclosure",
+      "spec": "CNC Milled Upper Thermal Armor (+Z/-Z/-Y)",
+      "material": "AL 6061-T6",
+      "quantity": 1,
+      "unit_mass_g": 87.474,
+      "total_mass_g": 87.474
+    },
+    {
+      "part_name": "cnc_bottom_base",
+      "category": "enclosure",
+      "spec": "CNC Milled Lower Baseplate (M2.5 Tapped Standoffs)",
+      "material": "AL 6061-T6",
+      "quantity": 1,
+      "unit_mass_g": 41.725,
+      "total_mass_g": 41.725
+    },
+    {
+      "part_name": "fasteners_top",
+      "category": "fastener",
+      "spec": "ISO 7380 M2.5x26 Hex Socket Button-Head Screw",
+      "material": "SS304 Stainless Steel",
+      "quantity": 4,
+      "unit_mass_g": 0.803,
+      "total_mass_g": 3.214
+    },
+    {
+      "part_name": "thermal_pads",
+      "category": "thermal_pad",
+      "spec": "3.0 W/m·K Silicone Thermal Pad 0.5mm (U_SOC, U_DRAM)",
+      "material": "Thermally Conductive Silicone Elastomer",
+      "quantity": 2,
+      "unit_mass_g": 0.046,
+      "total_mass_g": 0.092
+    },
+    {
+      "part_name": "led_light_pipes",
+      "category": "light_pipe",
+      "spec": "Optical LED Light Pipe (2-LED Bar) (0.15 mm Radial Fit)",
+      "material": "Optical PMMA / Polycarbonate",
+      "quantity": 1,
+      "unit_mass_g": 0.118,
+      "total_mass_g": 0.118
+    },
+    {
+      "part_name": "rubber_feet",
+      "category": "rubber_foot",
+      "spec": "Dia 7.0 x 1.2 mm Anti-Slip Adhesive Silicone Foot",
+      "material": "Silicone Elastomer (Shore 60A)",
+      "quantity": 4,
+      "unit_mass_g": 0.054,
+      "total_mass_g": 0.217
+    }
+  ]
+}

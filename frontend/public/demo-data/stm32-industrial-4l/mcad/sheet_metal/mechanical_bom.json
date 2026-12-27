@@ -1,0 +1,78 @@
+{
+  "schema": "ai-mcad/mechanical-bom/1.0",
+  "board_name": "stm32-industrial-can-rs485-usbc-4L",
+  "design_sha256": "eca5167dd7bb239e2a4f296f3796159b3863ca33a6f1893035a5cd6ac714768c",
+  "contract_sha256": "a0097f04a369d6f4c767c42573e9db5b24dea1188f8c021018b0f7f69a51eb37",
+  "process": "sheet_metal",
+  "summary": {
+    "line_items": 7,
+    "total_parts_count": 22,
+    "hardware_parts_count": 20,
+    "total_mass_g": 59.36
+  },
+  "items": [
+    {
+      "part_name": "sheet_metal_base",
+      "category": "enclosure",
+      "spec": "Folded Base Tray (AL 5052-H32, t=1.0mm, R_i=1.0mm)",
+      "material": "AL 5052-H32",
+      "quantity": 1,
+      "unit_mass_g": 18.078,
+      "total_mass_g": 18.078
+    },
+    {
+      "part_name": "sheet_metal_cover",
+      "category": "enclosure",
+      "spec": "Folded Top U-Cover (AL 5052-H32, t=1.0mm, R_i=1.0mm)",
+      "material": "AL 5052-H32",
+      "quantity": 1,
+      "unit_mass_g": 21.25,
+      "total_mass_g": 21.25
+    },
+    {
+      "part_name": "fasteners_top",
+      "category": "fastener",
+      "spec": "ISO 7380 M3x9 Hex Socket Button-Head Screw (Top)",
+      "material": "SS304 Stainless Steel",
+      "quantity": 4,
+      "unit_mass_g": 0.606,
+      "total_mass_g": 2.423
+    },
+    {
+      "part_name": "fasteners_bottom",
+      "category": "fastener",
+      "spec": "ISO 7380 M3x5 Hex Socket Button-Head Screw (Bottom)",
+      "material": "SS304 Stainless Steel",
+      "quantity": 4,
+      "unit_mass_g": 0.45,
+      "total_mass_g": 1.8
+    },
+    {
+      "part_name": "pem_standoffs_lower",
+      "category": "standoff",
+      "spec": "M3x6.5 PEM / Brass Threaded Standoff (Lower)",
+      "material": "C36000 Brass / PEM",
+      "quantity": 4,
+      "unit_mass_g": 1.246,
+      "total_mass_g": 4.986
+    },
+    {
+      "part_name": "pem_standoffs_upper",
+      "category": "standoff",
+      "spec": "M3x13.5 PEM / Brass Threaded Standoff (Upper)",
+      "material": "C36000 Brass / PEM",
+      "quantity": 4,
+      "unit_mass_g": 2.606,
+      "total_mass_g": 10.422
+    },
+    {
+      "part_name": "rubber_feet",
+      "category": "rubber_foot",
+      "spec": "Dia 7.0 x 2.2 mm Anti-Slip Adhesive Silicone Foot",
+      "material": "Silicone Elastomer (Shore 60A)",
+      "quantity": 4,
+      "unit_mass_g": 0.101,
+      "total_mass_g": 0.402
+    }
+  ]
+}

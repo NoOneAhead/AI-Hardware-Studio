@@ -188,6 +188,7 @@ def seed_project_workspace(workspace: Path, template_id: str) -> dict[str, Any]:
                         "dfm_report.json",
                         "assembly_verification.json",
                         "verification_report.json",
+                        "mechanical_bom.json",
                         "engineering_drawing.svg",
                         "engineering_drawing.dxf",
                         "led_light_pipes.step",
@@ -294,6 +295,7 @@ def _read_mcad_process_summary(proc_dir: Path) -> dict[str, Any] | None:
     dfm = _safe_read_json(proc_dir / "dfm_report.json") or {}
     ver = _safe_read_json(proc_dir / "assembly_verification.json") or _safe_read_json(proc_dir / "verification_report.json") or {}
     ir = _safe_read_json(proc_dir / "design_ir.json") or {}
+    mbom = _safe_read_json(proc_dir / "mechanical_bom.json") or {}
     if not dfm and not ver and not ir:
         return None
 
@@ -304,6 +306,8 @@ def _read_mcad_process_summary(proc_dir: Path) -> dict[str, Any] | None:
     interference = checks.get("pcb_interference") or ver.get("pcb_interference") or {}
     step_check = ver.get("companion_step_verification") or checks.get("detailed_step_interference") or ver.get("detailed_step_interference") or {}
     coax = ver.get("mounting_coaxiality") or checks.get("mounting_coaxiality") or {}
+    hw_gate = ver.get("hardware_parts_present") or {}
+    mbom_sum = mbom.get("summary") or {}
 
     return {
         "process": proc_dir.name,
@@ -325,6 +329,11 @@ def _read_mcad_process_summary(proc_dir: Path) -> dict[str, Any] | None:
         "has_drawing_svg": (proc_dir / "engineering_drawing.svg").is_file(),
         "has_drawing_dxf": (proc_dir / "engineering_drawing.dxf").is_file(),
         "has_light_pipes": (proc_dir / "led_light_pipes.step").is_file(),
+        "hardware_passed": hw_gate.get("passed") if isinstance(hw_gate, dict) else None,
+        "total_parts_count": mbom_sum.get("total_parts_count"),
+        "hardware_parts_count": mbom_sum.get("hardware_parts_count"),
+        "total_mass_g": mbom_sum.get("total_mass_g"),
+        "bom_items": mbom.get("items") if isinstance(mbom.get("items"), list) else [],
     }
 
 

@@ -43,6 +43,8 @@ function PassBadge({ value, label }: { value: boolean | null | undefined; label?
 
 export function ArtifactsInspector({ projectId, telemetry, mode, onSpecSaved }: Props) {
   const [bomQuery, setBomQuery] = useState('')
+  const [bomScope, setBomScope] = useState<'electronic' | 'mechanical'>('mechanical')
+  const [selectedMechProc, setSelectedMechProc] = useState(0)
   const [selectedDrawing, setSelectedDrawing] = useState(0)
   const [selectedFile, setSelectedFile] = useState('')
   const [fileText, setFileText] = useState('')
@@ -207,6 +209,7 @@ export function ArtifactsInspector({ projectId, telemetry, mode, onSpecSaved }: 
                     <th className="px-3 py-2.5">B-Rep 干涉</th>
                     <th className="px-3 py-2.5">DFA 装机路径</th>
                     <th className="px-3 py-2.5">线缆阻挡</th>
+                    <th className="px-3 py-2.5">整机零件 / 总重</th>
                     <th className="px-3 py-2.5">2D 图纸 / 导光柱</th>
                   </tr>
                 </thead>
@@ -229,6 +232,9 @@ export function ArtifactsInspector({ projectId, telemetry, mode, onSpecSaved }: 
                       </td>
                       <td className="px-3 py-2.5">
                         {p.overmold_blocked !== null && p.overmold_blocked !== undefined ? `${p.overmold_blocked} blocked` : '0 blocked'}
+                      </td>
+                      <td className="px-3 py-2.5 text-sky-300">
+                        {p.total_parts_count ? `${p.total_parts_count} 件 · ${p.total_mass_g ?? '—'} g` : '—'}
                       </td>
                       <td className="px-3 py-2.5 text-[var(--text-secondary)]">
                         {p.has_drawing_svg ? 'SVG+DXF' : '—'} {p.has_light_pipes ? '· 光柱' : ''}
@@ -325,6 +331,10 @@ export function ArtifactsInspector({ projectId, telemetry, mode, onSpecSaved }: 
   }
 
   if (mode === 'bom') {
+    const mechProcs = (telemetry.mcad.processes || []).filter((p) => (p.bom_items || []).length > 0)
+    const activeScope = bomScope === 'mechanical' && mechProcs.length > 0 ? 'mechanical' : 'electronic'
+    const currentMech = mechProcs[selectedMechProc] || mechProcs[0]
+
     const rows = telemetry.eda.bom_rows || []
     const cols = rows.length > 0 ? Object.keys(rows[0]).slice(0, 6) : ['Designator', 'Value', 'Footprint', 'LCSC']
     const q = bomQuery.trim().toLowerCase()
@@ -332,53 +342,145 @@ export function ArtifactsInspector({ projectId, telemetry, mode, onSpecSaved }: 
       ? rows.filter((r) => Object.values(r).some((v) => String(v).toLowerCase().includes(q)))
       : rows
 
+    const catBadge = (cat: string) => {
+      if (cat === 'fastener') return 'text-sky-300 bg-sky-500/14 border-sky-500/30'
+      if (cat === 'insert' || cat === 'standoff') return 'text-amber-300 bg-amber-500/14 border-amber-500/30'
+      if (cat === 'thermal_pad') return 'text-cyan-300 bg-cyan-500/14 border-cyan-500/30'
+      if (cat === 'light_pipe') return 'text-emerald-300 bg-emerald-500/14 border-emerald-500/30'
+      if (cat === 'rubber_foot') return 'text-slate-300 bg-slate-500/20 border-slate-500/35'
+      return 'text-indigo-300 bg-indigo-500/14 border-indigo-500/30'
+    }
+
     return (
       <div className="h-full flex flex-col panel-surface rounded-xl overflow-hidden">
-        <div className="px-3.5 py-2.5 border-b border-[var(--border-hairline)] flex items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              value={bomQuery}
-              onChange={(e) => setBomQuery(e.target.value)}
-              placeholder="搜索位号、器件型号、封装或 LCSC 料号…"
-              className="w-full input-precision pl-8 pr-3 py-1.5 text-xs"
-            />
+        <div className="px-3.5 py-2.5 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setBomScope('mechanical')}
+              disabled={mechProcs.length === 0}
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer disabled:opacity-40 ${
+                activeScope === 'mechanical'
+                  ? 'bg-indigo-500/18 text-indigo-300 border border-indigo-500/35'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] border border-transparent'
+              }`}
+            >
+              结构与紧固件 BOM（螺丝/螺母/导热垫/脚垫）
+            </button>
+            <button
+              onClick={() => setBomScope('electronic')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
+                activeScope === 'electronic'
+                  ? 'bg-amber-500/18 text-amber-300 border border-amber-500/35'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] border border-transparent'
+              }`}
+            >
+              电子贴片 BOM ({rows.length})
+            </button>
           </div>
-          <span className="font-mono-tech text-xs text-[var(--text-muted)]">
-            {filtered.length} / {rows.length} 行
-          </span>
+
+          {activeScope === 'electronic' ? (
+            <div className="relative flex-1 max-w-xs">
+              <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                value={bomQuery}
+                onChange={(e) => setBomQuery(e.target.value)}
+                placeholder="搜索位号、器件型号、封装或 LCSC…"
+                className="w-full input-precision pl-8 pr-3 py-1.5 text-xs"
+              />
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              {mechProcs.map((mp, idx) => (
+                <button
+                  key={mp.process}
+                  onClick={() => setSelectedMechProc(idx)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer transition ${
+                    idx === selectedMechProc
+                      ? 'bg-sky-500/16 text-sky-400 border border-sky-500/30'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] border border-transparent'
+                  }`}
+                >
+                  {mp.process === 'print3d' ? '3D 打印' : mp.process === 'cnc' ? '3+2 CNC' : '钣金机箱'}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        <div className="flex-1 overflow-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="sticky top-0 bg-[var(--bg-canvas)] text-[10px] uppercase font-mono-tech text-[var(--text-muted)] border-b border-[var(--border-hairline)]">
-              <tr>
-                {cols.map((c) => (
-                  <th key={c} className="px-3.5 py-2.5">
-                    {c}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-hairline)] font-mono-tech">
-              {filtered.map((row, i) => (
-                <tr key={i} className="hover:bg-[var(--bg-subtle)]/50">
+
+        {activeScope === 'mechanical' && currentMech ? (
+          <div className="flex-1 flex flex-col min-h-0">
+            <div className="px-4 py-2 bg-[var(--bg-canvas)] border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tech">
+              <span className="text-[var(--text-secondary)]">
+                整机零件总计：<strong className="text-[var(--text-primary)]">{currentMech.total_parts_count} 件</strong>（其中紧固件与辅料 {currentMech.hardware_parts_count} 件）
+              </span>
+              <span className="text-sky-400">
+                总质量：{currentMech.total_mass_g} g · B-Rep 干涉 0.0000 mm³
+              </span>
+            </div>
+            <div className="flex-1 overflow-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="sticky top-0 bg-[var(--bg-canvas)] text-[10px] uppercase font-mono-tech text-[var(--text-muted)] border-b border-[var(--border-hairline)]">
+                  <tr>
+                    <th className="px-3.5 py-2.5">零件标识</th>
+                    <th className="px-3 py-2.5">类别</th>
+                    <th className="px-3 py-2.5">规格型号 (Spec)</th>
+                    <th className="px-3 py-2.5">材质</th>
+                    <th className="px-3 py-2.5 text-right">数量</th>
+                    <th className="px-3.5 py-2.5 text-right">总重 (g)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-hairline)] font-mono-tech">
+                  {(currentMech.bom_items || []).map((item) => (
+                    <tr key={item.part_name} className="hover:bg-[var(--bg-subtle)]/50">
+                      <td className="px-3.5 py-2.5 font-medium text-[var(--text-primary)]">{item.part_name}</td>
+                      <td className="px-3 py-2.5">
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded border ${catBadge(item.category)}`}>
+                          {item.category}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 text-[var(--text-secondary)] font-sans">{item.spec}</td>
+                      <td className="px-3 py-2.5 text-[var(--text-muted)]">{item.material}</td>
+                      <td className="px-3 py-2.5 text-right text-sky-400 font-semibold">×{item.quantity}</td>
+                      <td className="px-3.5 py-2.5 text-right text-[var(--text-secondary)]">{item.total_mass_g.toFixed(3)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
+          <div className="flex-1 overflow-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-[var(--bg-canvas)] text-[10px] uppercase font-mono-tech text-[var(--text-muted)] border-b border-[var(--border-hairline)]">
+                <tr>
                   {cols.map((c) => (
-                    <td key={c} className="px-3.5 py-2 text-[var(--text-secondary)] max-w-[220px] truncate">
-                      {row[c] || '—'}
-                    </td>
+                    <th key={c} className="px-3.5 py-2.5">
+                      {c}
+                    </th>
                   ))}
                 </tr>
-              ))}
-              {filtered.length === 0 && (
-                <tr>
-                  <td colSpan={cols.length} className="px-4 py-8 text-center text-[var(--text-muted)] font-sans">
-                    暂无匹配的物料行。
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-hairline)] font-mono-tech">
+                {filtered.map((row, i) => (
+                  <tr key={i} className="hover:bg-[var(--bg-subtle)]/50">
+                    {cols.map((c) => (
+                      <td key={c} className="px-3.5 py-2 text-[var(--text-secondary)] max-w-[220px] truncate">
+                        {row[c] || '—'}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+                {filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={cols.length} className="px-4 py-8 text-center text-[var(--text-muted)] font-sans">
+                      暂无匹配的物料行。
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     )
   }

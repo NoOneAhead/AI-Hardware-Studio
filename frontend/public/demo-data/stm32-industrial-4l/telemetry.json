@@ -312,7 +312,67 @@
         "overmold_blocked": null,
         "has_drawing_svg": true,
         "has_drawing_dxf": true,
-        "has_light_pipes": true
+        "has_light_pipes": true,
+        "hardware_passed": true,
+        "total_parts_count": 16,
+        "hardware_parts_count": 14,
+        "total_mass_g": 43.36,
+        "bom_items": [
+          {
+            "part_name": "bottom_shell",
+            "category": "enclosure",
+            "spec": "FDM Printed Lower Shell (stm32-industrial-can-rs485-usbc-4L-fdm_3d_print)",
+            "material": "PETG-CF",
+            "quantity": 1,
+            "unit_mass_g": 20.723,
+            "total_mass_g": 20.723
+          },
+          {
+            "part_name": "top_shell",
+            "category": "enclosure",
+            "spec": "FDM Printed Upper Shell (stm32-industrial-can-rs485-usbc-4L-fdm_3d_print)",
+            "material": "PETG-CF",
+            "quantity": 1,
+            "unit_mass_g": 17.746,
+            "total_mass_g": 17.746
+          },
+          {
+            "part_name": "fasteners_top",
+            "category": "fastener",
+            "spec": "ISO 10642 M3x18 Countersunk Hex Socket Screw",
+            "material": "SS304 Stainless Steel",
+            "quantity": 4,
+            "unit_mass_g": 0.943,
+            "total_mass_g": 3.772
+          },
+          {
+            "part_name": "heat_set_inserts",
+            "category": "insert",
+            "spec": "M3x4.5 Knurled Heat-Set Threaded Insert",
+            "material": "C36000 Brass",
+            "quantity": 4,
+            "unit_mass_g": 0.214,
+            "total_mass_g": 0.856
+          },
+          {
+            "part_name": "led_light_pipes",
+            "category": "light_pipe",
+            "spec": "Optical LED Light Pipe (0.15 mm Radial Fit)",
+            "material": "Optical PMMA / Polycarbonate",
+            "quantity": 2,
+            "unit_mass_g": 0.022,
+            "total_mass_g": 0.044
+          },
+          {
+            "part_name": "rubber_feet",
+            "category": "rubber_foot",
+            "spec": "Dia 7.0 x 1.2 mm Anti-Slip Adhesive Silicone Foot",
+            "material": "Silicone Elastomer (Shore 60A)",
+            "quantity": 4,
+            "unit_mass_g": 0.054,
+            "total_mass_g": 0.217
+          }
+        ]
       },
       {
         "process": "cnc",
@@ -327,7 +387,67 @@
         "overmold_blocked": null,
         "has_drawing_svg": true,
         "has_drawing_dxf": true,
-        "has_light_pipes": true
+        "has_light_pipes": true,
+        "hardware_passed": true,
+        "total_parts_count": 14,
+        "hardware_parts_count": 12,
+        "total_mass_g": 111.83,
+        "bom_items": [
+          {
+            "part_name": "cnc_top_armor",
+            "category": "enclosure",
+            "spec": "CNC Milled Upper Thermal Armor (+Z/-Z/-X)",
+            "material": "AL 6061-T6",
+            "quantity": 1,
+            "unit_mass_g": 68.686,
+            "total_mass_g": 68.686
+          },
+          {
+            "part_name": "cnc_bottom_base",
+            "category": "enclosure",
+            "spec": "CNC Milled Lower Baseplate (M3 Tapped Standoffs)",
+            "material": "AL 6061-T6",
+            "quantity": 1,
+            "unit_mass_g": 38.988,
+            "total_mass_g": 38.988
+          },
+          {
+            "part_name": "fasteners_top",
+            "category": "fastener",
+            "spec": "ISO 7380 M3x19 Hex Socket Button-Head Screw",
+            "material": "SS304 Stainless Steel",
+            "quantity": 4,
+            "unit_mass_g": 0.967,
+            "total_mass_g": 3.867
+          },
+          {
+            "part_name": "thermal_pads",
+            "category": "thermal_pad",
+            "spec": "3.0 W/m·K Silicone Thermal Pad 0.5mm (U_MCU, U_LDO)",
+            "material": "Thermally Conductive Silicone Elastomer",
+            "quantity": 2,
+            "unit_mass_g": 0.011,
+            "total_mass_g": 0.022
+          },
+          {
+            "part_name": "led_light_pipes",
+            "category": "light_pipe",
+            "spec": "Optical LED Light Pipe (0.15 mm Radial Fit)",
+            "material": "Optical PMMA / Polycarbonate",
+            "quantity": 2,
+            "unit_mass_g": 0.023,
+            "total_mass_g": 0.046
+          },
+          {
+            "part_name": "rubber_feet",
+            "category": "rubber_foot",
+            "spec": "Dia 7.0 x 1.2 mm Anti-Slip Adhesive Silicone Foot",
+            "material": "Silicone Elastomer (Shore 60A)",
+            "quantity": 4,
+            "unit_mass_g": 0.054,
+            "total_mass_g": 0.217
+          }
+        ]
       },
       {
         "process": "sheet_metal",
@@ -342,7 +462,76 @@
         "overmold_blocked": null,
         "has_drawing_svg": true,
         "has_drawing_dxf": true,
-        "has_light_pipes": false
+        "has_light_pipes": false,
+        "hardware_passed": true,
+        "total_parts_count": 22,
+        "hardware_parts_count": 20,
+        "total_mass_g": 59.36,
+        "bom_items": [
+          {
+            "part_name": "sheet_metal_base",
+            "category": "enclosure",
+            "spec": "Folded Base Tray (AL 5052-H32, t=1.0mm, R_i=1.0mm)",
+            "material": "AL 5052-H32",
+            "quantity": 1,
+            "unit_mass_g": 18.078,
+            "total_mass_g": 18.078
+          },
+          {
+            "part_name": "sheet_metal_cover",
+            "category": "enclosure",
+            "spec": "Folded Top U-Cover (AL 5052-H32, t=1.0mm, R_i=1.0mm)",
+            "material": "AL 5052-H32",
+            "quantity": 1,
+            "unit_mass_g": 21.25,
+            "total_mass_g": 21.25
+          },
+          {
+            "part_name": "fasteners_top",
+            "category": "fastener",
+            "spec": "ISO 7380 M3x9 Hex Socket Button-Head Screw (Top)",
+            "material": "SS304 Stainless Steel",
+            "quantity": 4,
+            "unit_mass_g": 0.606,
+            "total_mass_g": 2.423
+          },
+          {
+            "part_name": "fasteners_bottom",
+            "category": "fastener",
+            "spec": "ISO 7380 M3x5 Hex Socket Button-Head Screw (Bottom)",
+            "material": "SS304 Stainless Steel",
+            "quantity": 4,
+            "unit_mass_g": 0.45,
+            "total_mass_g": 1.8
+          },
+          {
+            "part_name": "pem_standoffs_lower",
+            "category": "standoff",
+            "spec": "M3x6.5 PEM / Brass Threaded Standoff (Lower)",
+            "material": "C36000 Brass / PEM",
+            "quantity": 4,
+            "unit_mass_g": 1.246,
+            "total_mass_g": 4.986
+          },
+          {
+            "part_name": "pem_standoffs_upper",
+            "category": "standoff",
+            "spec": "M3x13.5 PEM / Brass Threaded Standoff (Upper)",
+            "material": "C36000 Brass / PEM",
+            "quantity": 4,
+            "unit_mass_g": 2.606,
+            "total_mass_g": 10.422
+          },
+          {
+            "part_name": "rubber_feet",
+            "category": "rubber_foot",
+            "spec": "Dia 7.0 x 2.2 mm Anti-Slip Adhesive Silicone Foot",
+            "material": "Silicone Elastomer (Shore 60A)",
+            "quantity": 4,
+            "unit_mass_g": 0.101,
+            "total_mass_g": 0.402
+          }
+        ]
       }
     ]
   },

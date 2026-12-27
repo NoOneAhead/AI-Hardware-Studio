@@ -78,6 +78,16 @@ export interface HomologyInfo {
   fw_matches: boolean
 }
 
+export interface MechanicalBomItem {
+  part_name: string
+  category: string
+  spec: string
+  material: string
+  quantity: number
+  unit_mass_g: number
+  total_mass_g: number
+}
+
 export interface McadProcessSummary {
   process: string
   material: string
@@ -92,6 +102,11 @@ export interface McadProcessSummary {
   has_drawing_svg: boolean
   has_drawing_dxf: boolean
   has_light_pipes: boolean
+  hardware_passed?: boolean | null
+  total_parts_count?: number | null
+  hardware_parts_count?: number | null
+  total_mass_g?: number | null
+  bom_items?: MechanicalBomItem[]
 }
 
 export interface ProjectTelemetry {
