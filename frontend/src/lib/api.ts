@@ -136,6 +136,7 @@ export const api = {
       body: JSON.stringify(payload),
     })
   },
+  enterVerifiedAdminSession: async () => browserEngine.enterVerifiedAdminSession(),
   logout: async () => {
     if (getRuntimeMode() === 'browser') return browserEngine.logout()
     return requestJson<{ ok: boolean }>('/api/auth/logout', { method: 'POST' })

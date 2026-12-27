@@ -341,6 +341,27 @@ export const browserEngine = {
     return { user: toPublicUser({ ...found, role: 'engineer' }), access_token: 'browser-session' }
   },
 
+  async enterVerifiedAdminSession(): Promise<{ user: User }> {
+    const users = readJson<StoredUser[]>(STORAGE_USERS, [])
+    let adm = users.find((u) => u.username === 'studio_admin')
+    if (!adm) {
+      adm = {
+        id: uid('usr'),
+        email: 'admin@hardware.studio',
+        username: 'studio_admin',
+        display_name: '系统管理员',
+        role: 'admin',
+        password_hash: await sha256Hex(uid('adm')),
+        created_at: new Date().toISOString(),
+      }
+      users.push(adm)
+      writeJson(STORAGE_USERS, users)
+    }
+    localStorage.setItem(STORAGE_SESSION, adm.id)
+    await ensureSeedProjects(adm.id)
+    return { user: toPublicUser({ ...adm, role: 'admin' }) }
+  },
+
   async logout() {
     localStorage.removeItem(STORAGE_SESSION)
     return { ok: true }

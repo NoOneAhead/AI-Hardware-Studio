@@ -44,7 +44,7 @@ import {
 type StudioStageTab = '3d' | 'overview' | 'drawings' | 'bom' | 'code' | 'pipeline'
 
 export default function App() {
-  const { user, loading, runtimeMode } = useAuth()
+  const { user, loading, runtimeMode, refresh } = useAuth()
   const [activeTab, setActiveTab] = useState<NavTab>('studio')
   const [stageTab, setStageTab] = useState<StudioStageTab>('3d')
   const [edgeAdminUnlocked, setEdgeAdminUnlocked] = useState<boolean>(() => isEdgeAdminUnlocked())
@@ -96,10 +96,13 @@ export default function App() {
     const oauth = params.get('oauth')
     const code = params.get('code')
     const adminFlag = params.get('admin')
-    if (adminFlag === '1' && runtimeMode === 'browser') {
+    if (!loading && adminFlag === '1' && runtimeMode === 'browser') {
       if (isEdgeAdminUnlocked()) {
         setEdgeAdminUnlocked(true)
         setActiveTab('analytics')
+        if (!user) {
+          api.enterVerifiedAdminSession().then(() => refresh())
+        }
       } else {
         setAdminWorkerInput(getEdgeAnalyticsUrl())
         setShowAdminUnlockModal(true)
@@ -120,7 +123,7 @@ export default function App() {
         window.history.replaceState({}, '', window.location.pathname)
       })
     }
-  }, [loadGlobalData, runtimeMode])
+  }, [loadGlobalData, runtimeMode, loading, user, refresh])
 
   const handleUnlockAdmin = async (e: FormEvent) => {
     e.preventDefault()
@@ -131,6 +134,10 @@ export default function App() {
       if (!res.ok) {
         setAdminUnlockErr(res.error || '管理员密钥验证失败')
         return
+      }
+      if (!user && runtimeMode === 'browser') {
+        await api.enterVerifiedAdminSession()
+        await refresh()
       }
       setEdgeAdminUnlocked(true)
       setShowAdminUnlockModal(false)
@@ -188,8 +195,80 @@ export default function App() {
     )
   }
 
+  const adminUnlockModalNode = showAdminUnlockModal ? (
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="w-full max-w-md panel-elevated rounded-2xl p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-sky-400" />
+            <h3 className="font-display text-base font-semibold">管理员统计后台鉴权</h3>
+          </div>
+          <button
+            onClick={() => setShowAdminUnlockModal(false)}
+            className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+          该入口仅限管理员使用。输入 Cloudflare Worker 收集端地址与私有 <span className="font-mono-tech">ADMIN_TOKEN</span> 并经服务端核验通过后，立即进入后台数据统计大盘。
+        </p>
+        <form onSubmit={handleUnlockAdmin} className="space-y-3">
+          <div>
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">Edge Worker 地址</label>
+            <input
+              required
+              value={adminWorkerInput}
+              onChange={(e) => setAdminWorkerInput(e.target.value)}
+              placeholder="https://ai-hardware-studio-analytics.nooneahead.workers.dev"
+              className="w-full input-precision px-3 py-2 text-xs font-mono-tech"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">ADMIN_TOKEN</label>
+            <input
+              type="password"
+              required
+              autoFocus
+              value={adminTokenInput}
+              onChange={(e) => setAdminTokenInput(e.target.value)}
+              placeholder="输入你的管理员密钥…"
+              className="w-full input-precision px-3 py-2 text-xs font-mono-tech"
+            />
+          </div>
+          {adminUnlockErr && (
+            <div className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
+              {adminUnlockErr}
+            </div>
+          )}
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setShowAdminUnlockModal(false)}
+              className="btn-ghost rounded-lg px-4 py-2 text-xs cursor-pointer"
+            >
+              取消
+            </button>
+            <button
+              type="submit"
+              disabled={adminUnlocking}
+              className="btn-primary rounded-lg px-4 py-2 text-xs font-medium cursor-pointer"
+            >
+              {adminUnlocking ? '核验中…' : '验证并进入统计后台'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  ) : null
+
   if (!user) {
-    return <AuthScreen />
+    return (
+      <>
+        <AuthScreen />
+        {adminUnlockModalNode}
+      </>
+    )
   }
 
   const stageTabs: { id: StudioStageTab; label: string; icon: typeof Box }[] = [
@@ -433,73 +512,7 @@ export default function App() {
           </>
         )}
       </main>
-
-      {/* Hidden Admin Analytics Unlock Modal (opened via ?admin=1 on GitHub Pages) */}
-      {showAdminUnlockModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md panel-elevated rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-sky-400" />
-                <h3 className="font-display text-base font-semibold">管理员统计后台鉴权</h3>
-              </div>
-              <button
-                onClick={() => setShowAdminUnlockModal(false)}
-                className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              该入口仅限管理员使用。输入 Cloudflare Worker 收集端地址与私有 <span className="font-mono-tech">ADMIN_TOKEN</span> 并经服务端核验通过后，才在当前浏览器解锁后台数据统计。
-            </p>
-            <form onSubmit={handleUnlockAdmin} className="space-y-3">
-              <div>
-                <label className="block text-xs text-[var(--text-secondary)] mb-1">Edge Worker 地址</label>
-                <input
-                  required
-                  value={adminWorkerInput}
-                  onChange={(e) => setAdminWorkerInput(e.target.value)}
-                  placeholder="https://ai-hardware-studio-analytics.nooneahead.workers.dev"
-                  className="w-full input-precision px-3 py-2 text-xs font-mono-tech"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-[var(--text-secondary)] mb-1">ADMIN_TOKEN</label>
-                <input
-                  type="password"
-                  required
-                  value={adminTokenInput}
-                  onChange={(e) => setAdminTokenInput(e.target.value)}
-                  placeholder="输入你的管理员密钥…"
-                  className="w-full input-precision px-3 py-2 text-xs font-mono-tech"
-                />
-              </div>
-              {adminUnlockErr && (
-                <div className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
-                  {adminUnlockErr}
-                </div>
-              )}
-              <div className="flex justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowAdminUnlockModal(false)}
-                  className="btn-ghost rounded-lg px-4 py-2 text-xs cursor-pointer"
-                >
-                  取消
-                </button>
-                <button
-                  type="submit"
-                  disabled={adminUnlocking}
-                  className="btn-primary rounded-lg px-4 py-2 text-xs font-medium cursor-pointer"
-                >
-                  {adminUnlocking ? '核验中…' : '验证并解锁后台'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {adminUnlockModalNode}
     </div>
   )
 }
