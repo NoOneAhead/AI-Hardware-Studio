@@ -10,7 +10,6 @@ interface AuthCtx {
   refresh: () => Promise<void>
   login: (identifier: string, password: string) => Promise<void>
   register: (email: string, username: string, displayName: string, password: string) => Promise<void>
-  quickDemoEnter: () => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -21,7 +20,6 @@ const AuthContext = createContext<AuthCtx>({
   refresh: async () => {},
   login: async () => {},
   register: async () => {},
-  quickDemoEnter: async () => {},
   logout: async () => {},
 })
 
@@ -57,18 +55,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(res.user)
   }
 
-  const quickDemoEnter = async () => {
-    const res = await api.quickDemoEnter()
-    setUser(res.user)
-  }
-
   const logout = async () => {
     await api.logout()
     setUser(null)
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, runtimeMode, refresh, login, register, quickDemoEnter, logout }}>
+    <AuthContext.Provider value={{ user, loading, runtimeMode, refresh, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   )

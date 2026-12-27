@@ -25,6 +25,7 @@ interface Props {
   onSelectProject: (id: string) => void
   onOpenNewProject: () => void
   providerCount: number
+  canAccessAnalytics: boolean
 }
 
 function statusDot(status: string) {
@@ -42,6 +43,7 @@ export function Sidebar({
   onSelectProject,
   onOpenNewProject,
   providerCount,
+  canAccessAnalytics,
 }: Props) {
   const { user, logout } = useAuth()
   const { theme, toggleTheme } = useTheme()
@@ -56,7 +58,7 @@ export function Sidebar({
       badge: providerCount > 0 ? String(providerCount) : '未配',
     },
     { id: 'toolchains', label: '引擎与工具链', icon: Wrench },
-    ...(user?.role === 'admin'
+    ...(canAccessAnalytics
       ? [{ id: 'analytics' as NavTab, label: '后台数据统计', icon: BarChart3, badge: 'ADMIN' }]
       : []),
   ]

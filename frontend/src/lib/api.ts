@@ -120,10 +120,6 @@ export const api = {
     if (getRuntimeMode() === 'browser') return browserEngine.me()
     return requestJson<{ user: User }>('/api/auth/me')
   },
-  quickDemoEnter: async (): Promise<{ user: User }> => {
-    await detectRuntimeMode()
-    return browserEngine.quickDemoEnter()
-  },
   register: async (payload: { email: string; username: string; display_name: string; password: string }) => {
     await detectRuntimeMode()
     if (getRuntimeMode() === 'browser') return browserEngine.register(payload)

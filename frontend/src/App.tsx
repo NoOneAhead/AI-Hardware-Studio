@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import {
   Box,
   Code2,
@@ -6,10 +6,12 @@ import {
   FileSpreadsheet,
   FileText,
   Gauge,
+  KeyRound,
   Loader2,
   MessageSquare,
   PanelRightClose,
   Terminal,
+  X,
 } from 'lucide-react'
 import { useAuth } from './contexts/AuthContext'
 import { api } from './lib/api'
@@ -32,14 +34,27 @@ import { ProviderHub } from './components/ProviderHub'
 import { type NavTab, Sidebar } from './components/Sidebar'
 import { ToolchainsView } from './components/ToolchainsView'
 import { Viewport3D } from './components/Viewport3D'
-import { trackEvent } from './lib/analytics'
+import {
+  getEdgeAnalyticsUrl,
+  isEdgeAdminUnlocked,
+  trackEvent,
+  verifyAndUnlockEdgeAdmin,
+} from './lib/analytics'
 
 type StudioStageTab = '3d' | 'overview' | 'drawings' | 'bom' | 'code' | 'pipeline'
 
 export default function App() {
-  const { user, loading } = useAuth()
+  const { user, loading, runtimeMode } = useAuth()
   const [activeTab, setActiveTab] = useState<NavTab>('studio')
   const [stageTab, setStageTab] = useState<StudioStageTab>('3d')
+  const [edgeAdminUnlocked, setEdgeAdminUnlocked] = useState<boolean>(() => isEdgeAdminUnlocked())
+  const [showAdminUnlockModal, setShowAdminUnlockModal] = useState<boolean>(false)
+  const [adminWorkerInput, setAdminWorkerInput] = useState<string>(() => getEdgeAnalyticsUrl())
+  const [adminTokenInput, setAdminTokenInput] = useState<string>('')
+  const [adminUnlockErr, setAdminUnlockErr] = useState<string>('')
+  const [adminUnlocking, setAdminUnlocking] = useState<boolean>(false)
+
+  const canAccessAnalytics = runtimeMode === 'server' ? user?.role === 'admin' : edgeAdminUnlocked
 
   const [projects, setProjects] = useState<ProjectRecord[]>([])
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null)
@@ -74,12 +89,23 @@ export default function App() {
     })
   }, [])
 
-  // Detect OpenRouter OAuth callback query params (both server redirect & browser PKCE ?code=...)
+  // Detect OpenRouter OAuth callback and hidden ?admin=1 unlock portal
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const tab = params.get('tab')
     const oauth = params.get('oauth')
     const code = params.get('code')
+    const adminFlag = params.get('admin')
+    if (adminFlag === '1' && runtimeMode === 'browser') {
+      if (isEdgeAdminUnlocked()) {
+        setEdgeAdminUnlocked(true)
+        setActiveTab('analytics')
+      } else {
+        setAdminWorkerInput(getEdgeAnalyticsUrl())
+        setShowAdminUnlockModal(true)
+      }
+      window.history.replaceState({}, '', window.location.pathname)
+    }
     if (tab === 'providers') setActiveTab('providers')
     if (oauth === 'connected') {
       setOauthBanner('OpenRouter OAuth 授权成功！已自动保存专属凭证并可立即调度全系主流模型。')
@@ -94,7 +120,26 @@ export default function App() {
         window.history.replaceState({}, '', window.location.pathname)
       })
     }
-  }, [loadGlobalData])
+  }, [loadGlobalData, runtimeMode])
+
+  const handleUnlockAdmin = async (e: FormEvent) => {
+    e.preventDefault()
+    setAdminUnlockErr('')
+    setAdminUnlocking(true)
+    try {
+      const res = await verifyAndUnlockEdgeAdmin(adminWorkerInput, adminTokenInput)
+      if (!res.ok) {
+        setAdminUnlockErr(res.error || '管理员密钥验证失败')
+        return
+      }
+      setEdgeAdminUnlocked(true)
+      setShowAdminUnlockModal(false)
+      setAdminTokenInput('')
+      setActiveTab('analytics')
+    } finally {
+      setAdminUnlocking(false)
+    }
+  }
 
   const loadProjectDetail = useCallback(async (id: string) => {
     const res = await api.getProject(id)
@@ -174,6 +219,7 @@ export default function App() {
           setShowCreateModal(true)
         }}
         providerCount={providers.filter((p) => p.is_enabled).length}
+        canAccessAnalytics={canAccessAnalytics}
       />
 
       <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
@@ -201,7 +247,14 @@ export default function App() {
 
         {activeTab === 'toolchains' && <ToolchainsView health={health} onRefresh={loadGlobalData} />}
 
-        {activeTab === 'analytics' && user.role === 'admin' && <AnalyticsDashboard />}
+        {activeTab === 'analytics' && canAccessAnalytics && (
+          <AnalyticsDashboard
+            onLockAdmin={() => {
+              setEdgeAdminUnlocked(false)
+              setActiveTab('studio')
+            }}
+          />
+        )}
 
         {activeTab === 'studio' && (
           <>
@@ -380,6 +433,73 @@ export default function App() {
           </>
         )}
       </main>
+
+      {/* Hidden Admin Analytics Unlock Modal (opened via ?admin=1 on GitHub Pages) */}
+      {showAdminUnlockModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md panel-elevated rounded-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-sky-400" />
+                <h3 className="font-display text-base font-semibold">管理员统计后台鉴权</h3>
+              </div>
+              <button
+                onClick={() => setShowAdminUnlockModal(false)}
+                className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              该入口仅限管理员使用。输入 Cloudflare Worker 收集端地址与私有 <span className="font-mono-tech">ADMIN_TOKEN</span> 并经服务端核验通过后，才在当前浏览器解锁后台数据统计。
+            </p>
+            <form onSubmit={handleUnlockAdmin} className="space-y-3">
+              <div>
+                <label className="block text-xs text-[var(--text-secondary)] mb-1">Edge Worker 地址</label>
+                <input
+                  required
+                  value={adminWorkerInput}
+                  onChange={(e) => setAdminWorkerInput(e.target.value)}
+                  placeholder="https://ai-hardware-studio-analytics.nooneahead.workers.dev"
+                  className="w-full input-precision px-3 py-2 text-xs font-mono-tech"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-[var(--text-secondary)] mb-1">ADMIN_TOKEN</label>
+                <input
+                  type="password"
+                  required
+                  value={adminTokenInput}
+                  onChange={(e) => setAdminTokenInput(e.target.value)}
+                  placeholder="输入你的管理员密钥…"
+                  className="w-full input-precision px-3 py-2 text-xs font-mono-tech"
+                />
+              </div>
+              {adminUnlockErr && (
+                <div className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
+                  {adminUnlockErr}
+                </div>
+              )}
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAdminUnlockModal(false)}
+                  className="btn-ghost rounded-lg px-4 py-2 text-xs cursor-pointer"
+                >
+                  取消
+                </button>
+                <button
+                  type="submit"
+                  disabled={adminUnlocking}
+                  className="btn-primary rounded-lg px-4 py-2 text-xs font-medium cursor-pointer"
+                >
+                  {adminUnlocking ? '核验中…' : '验证并解锁后台'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

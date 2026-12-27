@@ -2,11 +2,10 @@ import React, { useState } from 'react'
 import { ArrowRight, Box, Cpu, KeyRound, Layers, ShieldCheck, Sparkles, Sun, Moon } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
-import { trackEvent } from '../lib/analytics'
 import { Logo } from './Logo'
 
 export function AuthScreen() {
-  const { login, register, quickDemoEnter, runtimeMode } = useAuth()
+  const { login, register, runtimeMode } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const [mode, setMode] = useState<'register' | 'login'>('register')
   const [email, setEmail] = useState('')
@@ -275,28 +274,9 @@ export function AuthScreen() {
           </form>
 
           {runtimeMode === 'browser' && (
-            <div className="mt-4 pt-4 border-t border-[var(--border-hairline)] space-y-2">
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={async () => {
-                  trackEvent('click', 'btn:quick_demo_enter')
-                  setSubmitting(true)
-                  try {
-                    await quickDemoEnter()
-                  } finally {
-                    setSubmitting(false)
-                  }
-                }}
-                className="w-full btn-ghost rounded-xl py-2.5 px-4 text-xs font-medium flex items-center justify-center gap-2 cursor-pointer hover:border-sky-500/40"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-sky-400" />
-                <span>免注册 · 一键体验双标杆公开工作台（STM32 4L + RPi5 8L）</span>
-              </button>
-              <p className="text-[11px] text-center text-[var(--text-muted)]">
-                公网版所有配置与 API Key 仅保存在你的浏览器本地；如需本机/云端编译可在工作台内连接算力后端。
-              </p>
-            </div>
+            <p className="mt-4 pt-4 border-t border-[var(--border-hairline)] text-[11px] text-center text-[var(--text-muted)] leading-relaxed">
+              需注册/登录后方可使用工作台。你在公网版配置的模型 API Key 仅保存在本机浏览器中；如需执行本地/云端原生编译，可在工作台内连接算力后端。
+            </p>
           )}
         </div>
       </div>

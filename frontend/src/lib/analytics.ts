@@ -44,6 +44,35 @@ export function getEdgeAnalyticsAdminKey(): string {
   return (localStorage.getItem(EDGE_KEY_KEY) || '').trim()
 }
 
+export function isEdgeAdminUnlocked(): boolean {
+  return Boolean(getEdgeAnalyticsUrl() && getEdgeAnalyticsAdminKey())
+}
+
+export function lockEdgeAdmin(): void {
+  localStorage.removeItem(EDGE_KEY_KEY)
+}
+
+export async function verifyAndUnlockEdgeAdmin(workerUrl: string, adminKey: string): Promise<{ ok: boolean; error?: string }> {
+  const url = workerUrl.trim().replace(/\/+$/, '')
+  const key = adminKey.trim()
+  if (!url || !key) return { ok: false, error: '请填写 Worker 地址与管理员密钥' }
+  try {
+    const res = await fetch(`${url}/api/analytics/overview?days=1&mask_ip=true`, {
+      headers: { 'X-Analytics-Admin-Key': key },
+    })
+    if (res.status === 403 || res.status === 401) {
+      return { ok: false, error: '管理员密钥无效（Cloudflare Worker 返回 HTTP 403）' }
+    }
+    if (!res.ok) {
+      return { ok: false, error: `验证失败（HTTP ${res.status}）` }
+    }
+    setEdgeAnalyticsConfig(url, key)
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: `网络请求失败：${err instanceof Error ? err.message : String(err)}` }
+  }
+}
+
 function readLocalRing(): AnalyticsEventRow[] {
   try {
     const raw = localStorage.getItem(LOCAL_LOG_KEY)

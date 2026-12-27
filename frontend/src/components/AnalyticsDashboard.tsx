@@ -7,6 +7,7 @@ import {
   Eye,
   EyeOff,
   Globe,
+  Lock,
   Monitor,
   MousePointerClick,
   RefreshCw,
@@ -21,7 +22,8 @@ import {
   fetchAnalyticsOverview,
   getEdgeAnalyticsAdminKey,
   getEdgeAnalyticsUrl,
-  setEdgeAnalyticsConfig,
+  lockEdgeAdmin,
+  verifyAndUnlockEdgeAdmin,
 } from '../lib/analytics'
 import { getRuntimeMode } from '../lib/runtime'
 import type { AnalyticsEventRow, AnalyticsOverview } from '../lib/types'
@@ -36,7 +38,7 @@ const EVENT_TYPE_BADGE: Record<string, string> = {
   auth_register: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30',
 }
 
-export function AnalyticsDashboard() {
+export function AnalyticsDashboard({ onLockAdmin }: { onLockAdmin?: () => void }) {
   const [days, setDays] = useState<number>(7)
   const [maskIp, setMaskIp] = useState<boolean>(true)
   const [eventTypeFilter, setEventTypeFilter] = useState<string>('')
@@ -76,9 +78,19 @@ export function AnalyticsDashboard() {
   }, [load])
 
   const handleSaveEdge = async () => {
-    setEdgeAnalyticsConfig(edgeUrl, edgeKey)
+    setError('')
+    const res = await verifyAndUnlockEdgeAdmin(edgeUrl, edgeKey)
+    if (!res.ok) {
+      setError(res.error || '管理员密钥验证失败')
+      return
+    }
     setShowEdgePanel(false)
     await load()
+  }
+
+  const handleLock = () => {
+    lockEdgeAdmin()
+    onLockAdmin?.()
   }
 
   const series = overview?.series || []
@@ -164,6 +176,17 @@ export function AnalyticsDashboard() {
             <Download className="w-3.5 h-3.5" />
             <span>导出 CSV</span>
           </button>
+
+          {mode === 'browser' && (
+            <button
+              onClick={handleLock}
+              className="btn-ghost rounded-xl px-3 py-1.5 text-xs text-rose-400 hover:border-rose-500/40 inline-flex items-center gap-1.5 cursor-pointer"
+              title="清除本浏览器保存的管理员密钥并隐藏统计入口"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>锁定退出管理态</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -213,15 +236,10 @@ export function AnalyticsDashboard() {
                 保存并拉取全球日志
               </button>
               <button
-                onClick={() => {
-                  setEdgeUrl('')
-                  setEdgeKey('')
-                  setEdgeAnalyticsConfig('', '')
-                  load()
-                }}
+                onClick={handleLock}
                 className="btn-ghost rounded-lg px-3 py-2 text-xs cursor-pointer"
               >
-                重置
+                清除并锁定
               </button>
             </div>
           </div>

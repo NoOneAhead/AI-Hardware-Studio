@@ -297,31 +297,12 @@ function emptyTelemetry(hasRequest = true): ProjectTelemetry {
 export const browserEngine = {
   // --- Auth ---
   async me(): Promise<{ user: User }> {
-    return { user: toPublicUser(getActiveUser()) }
-  },
-
-  async quickDemoEnter(): Promise<{ user: User }> {
-    const users = readJson<StoredUser[]>(STORAGE_USERS, [])
-    let demo = users.find((u) => u.username === 'guest_engineer')
-    if (!demo) {
-      demo = {
-        id: uid('usr'),
-        email: 'guest@hardware.studio',
-        username: 'guest_engineer',
-        display_name: '访客硬件总师',
-        role: 'admin',
-        password_hash: await sha256Hex('guest-local-session'),
-        created_at: new Date().toISOString(),
-      }
-      users.push(demo)
-      writeJson(STORAGE_USERS, users)
-    } else if (demo.role !== 'admin') {
-      demo.role = 'admin'
-      writeJson(STORAGE_USERS, users)
+    const u = getActiveUser()
+    if (u.username === 'guest_engineer') {
+      localStorage.removeItem(STORAGE_SESSION)
+      throw new Error('Authentication required')
     }
-    localStorage.setItem(STORAGE_SESSION, demo.id)
-    await ensureSeedProjects(demo.id)
-    return { user: toPublicUser(demo) }
+    return { user: toPublicUser({ ...u, role: 'engineer' }) }
   },
 
   async register(payload: { email: string; username: string; display_name: string; password: string }) {
@@ -336,7 +317,7 @@ export const browserEngine = {
       email,
       username,
       display_name: payload.display_name.trim() || username,
-      role: users.length === 0 ? 'admin' : 'engineer',
+      role: 'engineer',
       password_hash: await sha256Hex(payload.password),
       created_at: new Date().toISOString(),
     }
@@ -357,7 +338,7 @@ export const browserEngine = {
     if (!found) throw new Error('账号或密码错误')
     localStorage.setItem(STORAGE_SESSION, found.id)
     await ensureSeedProjects(found.id)
-    return { user: toPublicUser(found), access_token: 'browser-session' }
+    return { user: toPublicUser({ ...found, role: 'engineer' }), access_token: 'browser-session' }
   },
 
   async logout() {
