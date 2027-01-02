@@ -27,6 +27,7 @@ import { AgentChatPanel } from './components/AgentChatPanel'
 import { AnalyticsDashboard } from './components/AnalyticsDashboard'
 import { ArtifactsInspector } from './components/ArtifactsInspector'
 import { AuthScreen } from './components/AuthScreen'
+import { ComponentLibraryView } from './components/ComponentLibraryView'
 import { HomologyBar } from './components/HomologyBar'
 import { PipelineDrawer } from './components/PipelineDrawer'
 import { ProjectsDashboard } from './components/ProjectsDashboard'
@@ -302,6 +303,8 @@ export default function App() {
       />
 
       <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+        {activeTab === 'library' && <ComponentLibraryView />}
+
         {activeTab === 'projects' && (
           <ProjectsDashboard
             projects={projects}

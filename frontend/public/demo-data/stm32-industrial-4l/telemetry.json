@@ -391,7 +391,7 @@
         "hardware_passed": true,
         "total_parts_count": 14,
         "hardware_parts_count": 12,
-        "total_mass_g": 111.83,
+        "total_mass_g": 111.85,
         "bom_items": [
           {
             "part_name": "cnc_top_armor",
@@ -426,8 +426,8 @@
             "spec": "3.0 W/m·K Silicone Thermal Pad 0.5mm (U_MCU, U_LDO)",
             "material": "Thermally Conductive Silicone Elastomer",
             "quantity": 2,
-            "unit_mass_g": 0.011,
-            "total_mass_g": 0.022
+            "unit_mass_g": 0.021,
+            "total_mass_g": 0.043
           },
           {
             "part_name": "led_light_pipes",

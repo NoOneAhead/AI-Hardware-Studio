@@ -103,7 +103,7 @@ export function AuthScreen() {
               </div>
               <div className="text-sm font-medium mb-1">电子原理图与 PCB</div>
               <div className="text-xs text-[var(--text-muted)] leading-relaxed">
-                Rust 确定性布局布线、L4 六项 PDN 审查、137 认证件库与 STEP/GLB
+                Rust 确定性布局布线、L4 六项 PDN 审查、1,024 认证件库与 131 类精修 STEP/GLB
               </div>
             </div>
 

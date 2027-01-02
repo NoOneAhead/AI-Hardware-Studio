@@ -1894,7 +1894,7 @@
 <line class="border" x1="198.00" y1="202.30" x2="198.00" y2="224.30"/>
 <text class="tbhdr" x="125.40" y="198.80">AI-MCAD | STM32-INDUSTRIAL-CAN-RS485-USBC-4L ENCLOSURE</text>
 <text class="tbval" x="125.40" y="206.80">PROCESS: fdm_3d_print | TOL +/-0.20 mm</text>
-<text class="tbval" x="201.00" y="206.80">UNITS: mm | DATE: 2026-12-27</text>
+<text class="tbval" x="201.00" y="206.80">UNITS: mm | DATE: 2027-01-02</text>
 <text class="tbkey" x="125.40" y="211.30">SIZE: 84.20 x 60.20 x 20.12 mm</text>
 <text class="tbkey" x="201.00" y="211.30">FINISH: Ra 6.3 um</text>
 <text class="tbval" x="125.40" y="217.80">DESIGN SHA256: eca5167dd7bb239e</text>

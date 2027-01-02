@@ -448,7 +448,91 @@ class Mesh{
    this.quad(aR,bR,bRb,aRb,col,mat);
   }
  }
+ // Arbitrary CCW 2D (u,v) polygon extruded along local +Z (hex nuts, octagonal e-cap base, D-shafts)
+ xyPrism(xf,uvPoly,z0,z1,col,mat){
+  if(!uvPoly||uvPoly.length<3||Math.abs(z1-z0)<1e-4)return;
+  const {pts,tris}=triangulate(uvPoly), n=pts.length, flip=z1<z0;
+  const bot=pts.map(p=>xf(p[0],p[1],z0)), top=pts.map(p=>xf(p[0],p[1],z1));
+  for(const [a,b,c] of tris){
+   const A1=xf(a[0],a[1],z1),B1=xf(b[0],b[1],z1),C1=xf(c[0],c[1],z1);
+   const A0=xf(a[0],a[1],z0),B0=xf(b[0],b[1],z0),C0=xf(c[0],c[1],z0);
+   if(flip){this.tri(A1,C1,B1,null,col,mat);this.tri(A0,B0,C0,null,col,mat)}
+   else{this.tri(A1,B1,C1,null,col,mat);this.tri(A0,C0,B0,null,col,mat)}
+  }
+  for(let i=0;i<n;i++){
+   const j=(i+1)%n;
+   if(flip)this.quad(top[i],top[j],bot[j],bot[i],col,mat);
+   else this.quad(bot[i],bot[j],top[j],top[i],col,mat);
+  }
+ }
+ // Vertical hollow wall ring along +Z connecting outerUV & innerUV
+ hollowRingZ(xf,outerUV,innerUV,z0,z1,col,mat){
+  const n=outerUV.length;if(n<3||innerUV.length!==n)return;
+  for(let k=0;k<n;k++){
+   const k1=(k+1)%n;
+   this.xyPrism(xf,[outerUV[k],outerUV[k1],innerUV[k1],innerUV[k]],z0,z1,col,mat);
+  }
+ }
+ // Horizontal cylinder along local 'v' (front-back) or 'u' (left-right)
+ hcyl(xf,axis,c0,c1,crossPos,cz,r,segs,col,mat){
+  if(r<=0.03||Math.abs(c1-c0)<1e-4)return;
+  const isV=(axis==='v'||axis==='-v'||axis==='+v');
+  const pt=(c,ang)=>isV?xf(crossPos+Math.cos(ang)*r,c,cz+Math.sin(ang)*r):xf(c,crossPos+Math.cos(ang)*r,cz+Math.sin(ang)*r);
+  const ca=isV?xf(crossPos,c0,cz):xf(c0,crossPos,cz), cb=isV?xf(crossPos,c1,cz):xf(c1,crossPos,cz);
+  for(let i=0;i<segs;i++){
+   const a0=i/segs*Math.PI*2, a1=(i+1)/segs*Math.PI*2;
+   const p0=pt(c0,a0),p1=pt(c0,a1),q0=pt(c1,a0),q1=pt(c1,a1);
+   this.quad(p0,q0,q1,p1,col,mat);
+   this.tri(ca,p0,p1,null,col,mat);
+   this.tri(cb,q1,q0,null,col,mat);
+  }
+ }
+ // Horizontal hollow tube along local 'v' or 'u'
+ hHollowTube(xf,axis,c0,c1,crossPos,cz,rOut,rIn,segs,col,mat){
+  if(rOut<=0.05||rIn<=0.02||rIn>=rOut-0.02)return;
+  const isV=(axis==='v'||axis==='-v'||axis==='+v');
+  const pt=(c,r,ang)=>isV?xf(crossPos+Math.cos(ang)*r,c,cz+Math.sin(ang)*r):xf(c,crossPos+Math.cos(ang)*r,cz+Math.sin(ang)*r);
+  for(let i=0;i<segs;i++){
+   const a0=i/segs*Math.PI*2, a1=(i+1)/segs*Math.PI*2;
+   const o0a=pt(c0,rOut,a0),o1a=pt(c0,rOut,a1),o0b=pt(c1,rOut,a0),o1b=pt(c1,rOut,a1);
+   const i0a=pt(c0,rIn,a0),i1a=pt(c0,rIn,a1),i0b=pt(c1,rIn,a0),i1b=pt(c1,rIn,a1);
+   this.quad(o0a,o0b,o1b,o1a,col,mat);
+   this.quad(i0a,i1a,i1b,i0b,col,mat);
+   this.quad(o0a,o1a,i1a,i0a,col,mat);
+   this.quad(o0b,i0b,i1b,o1b,col,mat);
+  }
+ }
+ // Multi-tier domed cylinder (3mm/5mm THT LEDs, toggle bat tip, pogo plunger)
+ domedCyl(xf,cu,cv,z0,z1,r,domeH,segs,col,mat){
+  const dz=z1-z0;if(r<=0.05||dz<0.08)return;
+  const dh=Math.min(domeH||r*0.9,dz*0.8,r), zc=z1-dh;
+  if(zc>z0+0.03)this.cyl(xf,cu,cv,z0,zc,r,r,segs,col,mat);
+  const steps=4;
+  for(let k=0;k<steps;k++){
+   const t0=k/steps*Math.PI/2, t1=(k+1)/steps*Math.PI/2;
+   this.cyl(xf,cu,cv,zc+dh*Math.sin(t0),zc+dh*Math.sin(t1),r*Math.cos(t0),Math.max(0.04,r*Math.cos(t1)),segs,col,mat,k===steps-1,false);
+  }
+ }
  data(){return this.d.subarray(0,this.n*STRIDE)}
+}
+function ringPoly2D(cu,cv,r,n=12,off=0){const a=[];for(let k=0;k<n;k++){const t=off+k/n*Math.PI*2;a.push([cu+Math.cos(t)*r,cv+Math.sin(t)*r])}return a}
+function chamferRect2D(u0,v0,u1,v1,ch,corners='all'){
+ const c=Math.max(0,Math.min(ch,(u1-u0)*0.42,(v1-v0)*0.42));
+ if(c<0.02)return [[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+ const bl=['all','neg_u','neg_v','diag'].includes(corners), br=['all','pos_u','neg_v'].includes(corners);
+ const tr=['all','pos_u','pos_v','diag'].includes(corners), tl=['all','neg_u','pos_v','pin1'].includes(corners);
+ const pts=[];
+ if(bl)pts.push([u0,v0+c],[u0+c,v0]);else pts.push([u0,v0]);
+ if(br)pts.push([u1-c,v0],[u1,v0+c]);else pts.push([u1,v0]);
+ if(tr)pts.push([u1,v1-c],[u1-c,v1]);else pts.push([u1,v1]);
+ if(tl)pts.push([u0+c,v1],[u0,v1-c]);else pts.push([u0,v1]);
+ return pts;
+}
+function dShape2D(cu,cv,r,flatAxis='-v',fr=0.60,n=10){
+ const t0=Math.asin(-Math.max(0.15,Math.min(0.92,fr))), t1=Math.PI-t0, raw=[];
+ for(let k=0;k<=n;k++){const a=t0+(t1-t0)*k/n;raw.push([Math.cos(a)*r,Math.sin(a)*r])}
+ const deg={'-v':0,'+u':90,'+v':180,'-u':270}[flatAxis]||0, rad=deg*Math.PI/180, ca=Math.cos(rad), sa=Math.sin(rad);
+ return raw.map(([x,y])=>[cu+x*ca-y*sa,cv+y*ca+x*sa]);
 }
 
 // --- Shared Procedural Laser-Marking Atlas (1024x1024, 8x8 grid of 128x128 tiles) ---
@@ -670,37 +754,139 @@ function uploadTexture(tex,canvas){
 // --- Component Classification & Multi-Part Procedural 3D Models ---
 function classifyPart(p,pins){
  const id=p.id.split('_').pop(), kind=(p.package?.kind||'').toUpperCase(), mpn=(p.mpn||'').toUpperCase();
+ const params=p.package?.parameters||{};
+ const ptype=(params.type||'').toLowerCase();
  const cstyle=(p.package?.source?.connector_style||'').toLowerCase();
  if(cstyle==='edge_finger'||/PCIE.?EDGE|EDGE.?FINGER/.test(kind))return 'edge';
  if(/M2.?KEY|M2.?NVME|NGFF/.test(kind)||/M2.?NVME|NGFF/.test(mpn))return 'm2_slot';
- if(/CR2032|COIN|BATT/.test(kind)||/CR2032|BS-7/.test(mpn)||/^BT_/.test(p.id))return 'coin_batt';
+ if(/SFP_CAGE|SFPP_CAGE/.test(kind)||/^(?:SFP-|SFPP-)/.test(mpn))return 'sfp_cage';
+ if(/PCIE_X\d+_SLOT/.test(kind)||/^PCIE-X/.test(mpn))return 'pcie_slot';
+ if(/SODIMM/.test(kind)||/SODIMM/.test(mpn))return 'sodimm_slot';
+ if(/B2B_MEZZ/.test(kind)||/^(?:DF40C-|AXK5F)/.test(mpn))return 'b2b_mezz';
+ if(/OLED_/.test(kind)||ptype==='oled_display')return 'oled_module';
+ if(/SEVEN_SEG/.test(kind)||ptype==='seven_seg_display')return 'seven_seg_led';
+ if(/SPEAKER_SMD/.test(kind)||ptype==='speaker_smd')return 'speaker_smd';
+ if(/SMTSO_/.test(kind)||ptype==='smt_standoff')return 'smt_standoff';
+ if(/SHIELD_CLIP/.test(kind)||ptype==='shield_clip')return 'shield_clip';
+ if(/TEST_POINT_LOOP/.test(kind)||ptype==='test_point_loop')return 'test_point_loop';
+ if(/HEATSINK_TO220/.test(kind)||ptype==='heatsink_to220')return 'heatsink_to220';
+ if(/ANT_GNSS/.test(kind)||ptype==='gnss_patch_ant')return 'gnss_patch_ant';
+ if(/M12_/.test(kind)||/^M12-/.test(mpn))return 'm12_conn';
+ if(/DIN_TERM_2TIER/.test(kind)||/^DIN-2TIER/.test(mpn))return 'din_term_2tier';
+ if(/THERMO_[KJ]_JACK/.test(kind)||/^PCC-SMP-/.test(mpn))return 'thermocouple_jack';
+ if(/SPADE_63MM/.test(kind)||/^FASTON-/.test(mpn))return 'spade_faston';
+ if(/BATT.?18650|18650/.test(kind)||/18650/.test(mpn))return 'batt_18650';
+ if(/CR2032|CR1220|COIN|BATT/.test(kind)||/CR2032|CR1220|BS-7|BS-1220/.test(mpn)||/^BT_/.test(p.id))return 'coin_batt';
+ if(/SMA.?EDGE/.test(kind)||/^SMA-KE-EDGE/.test(mpn))return 'sma_edge';
+ if(/SMA.?VERT/.test(kind)||/^SMA-KWE-VERT/.test(mpn))return 'sma_vert';
+ if(/IPEX|UFL|MHF4/.test(kind)||/^(?:U\.FL|IPEX-)/.test(mpn))return 'ipex_ufl';
+ if(/BNC_/.test(kind)||/^BNC-/.test(mpn))return 'bnc_conn';
+ if(/ANT.?CERAMIC/.test(kind)||ptype==='rf_antenna')return 'ceramic_ant';
+ if(/BALUN_|BPF_/.test(kind)||ptype==='rf_filter')return 'balun_filter';
+ if(/GNSS_|LORA_WIO|LORA_SX|LORA_E22|UWB_DWM|LTE_CAT|NBIOT_/.test(kind)||/^(?:NEO-M8|ATGM336|WIO-E5|ZED-F9P|L76K|DWM3000|EC200U|SIM7600|AIR780E|BC260Y)/.test(mpn))return 'lora_gnss_mod';
+ if(/XT30|XT60/.test(kind)||/^XT(?:30|60)/.test(mpn))return 'xt30_xt60';
+ if(/DB9/.test(kind)||/^(?:DR09|DE09)/.test(mpn))return 'db9_dsub';
+ if(/MICRO.?USB/.test(kind)||mpn==='10118194-0001LF')return 'micro_usb';
+ if(/USB_B|USB.?TYPE.?B/.test(kind)||/^USB-B-/.test(mpn))return 'usb_typeb';
+ if(/MINI_DP_|^DP_20P/.test(kind)||/^(?:DP-CONN-|MINI-DP-)/.test(mpn))return 'displayport';
  if(/HDMI/.test(kind)||/HDMI/.test(mpn))return 'hdmi';
- if(/RJ45|MAGJACK/.test(kind)||/RJ45/.test(mpn))return 'rj45';
+ if(/RJ45_POE|RJ45_DUAL/.test(kind)||/^(?:RJ45-POE|RJ45-DUAL)/.test(mpn))return 'rj45_dual_poe';
+ if(/RJ45|MAGJACK/.test(kind)||/RJ45|HR911105/.test(mpn))return 'rj45';
  if(/USBA.?DUAL|USB3.?DUAL|USB2.?DUAL/.test(kind)||/USBA.?DUAL|USB3.?STACK|USB2.?STACK/.test(mpn))return 'usba_dual';
- if(/USB.?C|USBC/.test(kind)||/USB4105|USBC/.test(mpn))return 'usbc';
+ if(/USBA.?SINGLE|USB_A|USBA_RA/.test(kind)||mpn==='61400416021')return 'usba_single';
+ if(/USBC_VERT/.test(kind)||/^USBC-VERT/.test(mpn))return 'usbc_vert';
+ if(/USB.?C|USBC/.test(kind)||/USB4105|USB4110|USBC/.test(mpn))return 'usbc';
+ if(/FPC_05MM/.test(kind)||/^FPC-05MM/.test(mpn))return 'fpc_05mm';
  if(/FPC.?ZIF|MIPI.?CSI|MIPI.?DSI|PCIE.?FPC/.test(kind)||/FPC.?ZIF|MIPI.?FPC|PCIE.?FPC/.test(mpn))return 'fpc_zif';
+ if(/ESP32|WROOM|MINI_1|LORA.?STAMP|RF.?MOD/.test(kind)||/^(?:ESP32-|RA-01|E22-)/.test(mpn))return 'wifi_module';
  if(/RF.?SHIELD|WIFI.?BT|RF.?CAN/.test(kind)||/CYW43|WIFI.?RF/.test(mpn))return 'rf_can';
- if(/MICROSD|MICRO[_-]?SD|TF[_-]?CARD|SD[_-]?SLOT|DM3AT|DM3D/.test(kind)||/DM3AT|DM3D|MICROSD|104031|503398/.test(mpn))return 'microsd';
+ if(/NANO.?SIM|SIM.?SLOT/.test(kind)||/^SIM-NANO/.test(mpn))return 'sim_slot';
+ if(/SD_FULL/.test(kind)||/^SD-FULL/.test(mpn))return 'sd_full';
+ if(/MICROSD|MICRO[_-]?SD|TF.?CARD|SD.?SLOT|DM3AT|DM3D/.test(kind)||/DM3AT|DM3D|MICROSD|104031|503398/.test(mpn))return 'microsd';
+ if(/DC.?JACK|DC005|PJ002/.test(kind)||/^(?:PJ-002|DC-005)/.test(mpn))return 'dc_jack';
+ if(/AUDIO.?JACK|TRS.?35/.test(kind)||/^PJ-320/.test(mpn))return 'audio_jack';
  if(/RPI.?GPIO|GPIO.?40|HAT.?40/.test(kind)||/RPI.?GPIO|GPIO-40P/.test(mpn))return 'hat_40p';
- if(/TACT|PTS645|PWR.?BTN|SW[_-]?TACT|B3U/.test(kind)||/PTS645|TACT|PWR-BTN|B3U-1000|TL3305/.test(mpn))return 'tact_btn';
- if(/PHOENIX[_-]?PT|PHOENIX[_-]?MCV|PHOENIX/.test(kind)||/^(?:19846\d\d|18436\d\d|17256\d\d|17257\d\d)$/.test(mpn))return 'phoenix_term';
+ if(/FEMALE_HDR/.test(kind)||/^FH-254/.test(mpn))return 'female_header';
+ if(/POGO_/.test(kind)||/^POGO-/.test(mpn))return 'pogo_pin';
+ if(/IDC_?\d+|IDC.?BOX/.test(kind)||/^(?:DC3-|FTSH-)/.test(mpn))return 'idc_box';
+ if(/TOGGLE.?SW/.test(kind)||/^MTS-/.test(mpn))return 'toggle_sw';
+ if(/ROCKER.?SW/.test(kind)||/^KCD1-/.test(mpn))return 'rocker_sw';
+ if(/DIP.?SW/.test(kind)||/^DSHP\d+/.test(mpn))return 'dip_switch';
+ if(/SLIDE.?SW/.test(kind)||/^(?:MSK-12|SS-12)/.test(mpn))return 'slide_switch';
+ if(/TACT|PTS645|PWR.?BTN|SW[_-]?TACT|B3U/.test(kind)||/PTS645|TACT|PWR-BTN|B3U-1000|TL3305|EVQ-P7/.test(mpn)||ptype==='tact_switch')return 'tact_btn';
+ if(/TRIM_|POT_/.test(kind)||ptype==='potentiometer'||/^(?:3296|3362)/.test(mpn))return 'pot_trim';
+ if(/FUSE_CLIP|FUSE_HOLDER|5X20/.test(kind)||ptype==='fuse_holder')return 'fuse_holder';
+ if(/BUZZER/.test(kind)||ptype==='buzzer'||/^(?:MLT-|TMB12)/.test(mpn))return 'buzzer';
+ if(/SSR_SOP4|REED_RELAY/.test(kind)||ptype==='ssr_reed_relay')return 'ssr_reed_relay';
+ if(/RELAY/.test(kind)||ptype==='relay'||/^(?:HK4100|SRD-)/.test(mpn))return 'relay';
+ if(/ROTARY|EC11/.test(kind)||ptype==='rotary_encoder'||/^EC11/.test(mpn))return 'rotary_enc';
+ if(/PLUG_TERM/.test(kind)||/^(?:15EDGRC|2EDGRC)/.test(mpn))return 'plug_term_ra';
+ if(/KF301|TERM.?508/.test(kind)||/^KF301/.test(mpn))return 'kf_terminal';
+ if(/PHOENIX/.test(kind)||/^(?:19846\d\d|18436\d\d|17256\d\d|17257\d\d)$/.test(mpn))return 'phoenix_term';
  if(/JST[_-]?XH/.test(kind)||/^[BS]\d+B-XH-A/.test(mpn))return 'jst_xh';
+ if(/JST[_-]?(?:SH|GH|PH|VH)/.test(kind)||/^(?:[SB]M\d+B-(?:SRSS|GHS)|[BS]\d+[BP]-(?:PH|VH))/.test(mpn))return 'jst_sh_gh_ph';
  if(/ATX|MOLEX.?4|PWR.?4P/.test(kind)||/ATX.?4P|MOLEX-39/.test(mpn))return 'atx4';
  if(/FAN.?4P|PWM.?FAN|KK.?254/.test(kind)||/FAN-4P|47053/.test(mpn))return 'fan4';
- if(cstyle==='shielded_io'||/DP.?CONN|SFP/.test(kind))return 'shield_io';
+ if(cstyle==='shielded_io'||/DP.?CONN|SFP|SHIELD.?IO/.test(kind))return 'shield_io';
  if(cstyle==='tag_connect'||/TC2030|SWD.?PAD/.test(kind))return 'tag';
- if(cstyle==='smd_jst'||/JST.?GH|JST.?SH|PICOBLADE/.test(kind))return 'jst';
- if(cstyle==='power_pad'||/PWR.?PAD|LUG|XT30|XT60/.test(kind))return 'pwr_pad';
+ if(cstyle==='smd_jst'||/PICOBLADE/.test(kind))return 'jst';
+ if(cstyle==='power_pad'||/PWR.?PAD|LUG/.test(kind))return 'pwr_pad';
  if(/^TS[WM]/.test(kind))return 'header';
- if(kind==='PHOENIX-PT'||kind==='PHOENIX-MCV'||kind==='JST-XH')return 'terminal';
- if(/FBGA|DDR3|DDR4|LPDDR/.test(kind)||/MT41K|MT53E|W632G|DDR/.test(mpn))return 'dram';
- if(pins.length>=100||/BGA|FTG\d+/.test(kind))return 'bga';
- if(/IND|NR40|SRR|XAL|XEL|CDRH|SHIELD/.test(kind)||/^L[_0-9]/.test(p.id)||/NR4018/.test(mpn))return 'inductor';
- if(/OSC|XO|XTAL|DSC1001/.test(kind)||/^Y[_0-9]/.test(p.id))return 'osc';
+ if(kind==='PHOENIX-PT'||kind==='PHOENIX-MCV'||kind==='JST-XH'||/TERM_BLOCK|SCREW_TERM/.test(kind))return 'terminal';
+ if(/SIP\d|B0505/.test(kind)||/^B0505S/.test(mpn))return 'sip_module';
+ if(/WIDE_8MM|WIDE_ISO|WIDE_OPTO|DIP[68]_OPTO/.test(kind)||ptype==='opto_hv_wide')return 'opto_hv_wide';
+ if(/OPTO/.test(kind)||ptype==='optocoupler'||/^(?:PC817|EL357|TLP281|6N137|LTV-817)/.test(mpn))return 'opto_dip';
+ if(/GAN_LGA/.test(kind)||ptype==='gan_hemt')return 'gan_lga';
+ if(/TOLL_/.test(kind))return 'toll_power';
+ if(/TO263_7|D2PAK7/.test(kind))return 'to263_7';
+ if(/DO218AB/.test(kind)||ptype==='tvs_do218ab')return 'tvs_do218ab';
+ if(/GDT_/.test(kind)||ptype==='gdt_surge')return 'gdt_surge';
+ if(/POE_XFMR|PLANAR_XFMR/.test(kind)||ptype==='poe_transformer')return 'poe_xfmr';
+ if(/CMC_THT/.test(kind)||ptype==='cmc_tht')return 'cmc_tht';
+ if(/X2_FILM/.test(kind)||ptype==='x2_film_cap')return 'film_cap_box';
+ if(/Y2_CERAMIC/.test(kind)||ptype==='y2_ceramic_cap')return 'ceramic_disc_ycap';
+ if(/SUPERCAP/.test(kind)||ptype==='supercap')return 'supercap';
+ if(/ECAP.?SMD/.test(kind)||ptype==='smd_ecap'||/^EEE-/.test(mpn))return 'ecap_smd';
+ if(/ECAP.?THT/.test(kind)||ptype==='tht_ecap'||/^EEU-/.test(mpn))return 'ecap_tht';
+ if(/TANT_/.test(kind)||ptype==='tantalum_cap'||/^TAJ[A-D]/.test(mpn))return 'tantalum';
+ if(/TO247|TO-247/.test(kind))return 'to247';
+ if(/TO252|TO-252|DPAK|TO263|TO-263|D2PAK/.test(kind))return 'to252_to263';
+ if(/TO220|TO-220/.test(kind))return 'to220';
+ if(/TO92|TO-92/.test(kind))return 'to92';
+ if(/BRIDGE|ABS4|KBP4|DBS4|MBS/.test(kind)||ptype==='bridge_rectifier'||/^(?:MB6S|ABS10|ABS210|KBP310|DB107)/.test(mpn))return 'bridge_rect';
+ if(/HTSSOP|POWERSO|HSOIC|ESSOP|MULTIWATT/.test(kind))return 'htssop_power';
+ if(/PDFN|TDSON|POWERPAK|DFN3X3.*PWR|VSONP/.test(kind))return 'dfn_power';
+ if(/SOT.?223|SOT.?89/.test(kind))return 'sot_tab';
+ if(/TOROID/.test(kind)||ptype==='toroid_inductor')return 'toroid_ind';
+ if(/RADIAL_IND/.test(kind)||ptype==='radial_inductor')return 'radial_ind';
+ if(/MOV_|NTC_/.test(kind)||['mov_varistor','ntc_limiter'].includes(ptype))return 'varistor_ntc';
+ if(/CMC_/.test(kind)||ptype==='cmc_choke'||/^(?:DLW|ACT45|ACM70)/.test(mpn))return 'cmc_choke';
+ if(/FUSE/.test(kind)||ptype==='fuse'||/^(?:MF-MSMF|MF-NSMF|MF-FSMF|046600)/.test(mpn))return 'fuse_smd';
+ if(/SHUNT|R2512/.test(kind)||ptype==='shunt_resistor'||/^(?:WSL2512|RL2512)/.test(mpn))return 'shunt_res';
+ if(/^FB0|^FB\d|FERRITE/.test(kind)||ptype==='ferrite_bead'||/^BLM/.test(mpn))return 'ferrite_bead';
+ if(/LGA\d*_MIC/.test(kind)||ptype==='mems_mic'||/^(?:INMP441|SPH0645|ICS-43434)/.test(mpn))return 'mems_mic';
+ if(/OLGA\d*_(?:TOF|PPG)|WSOF\d*_OPT/.test(kind)||ptype==='tof_optical'||/^(?:VL53L|OPT3001|VEML7700|TCS34725|MAX30102)/.test(mpn))return 'tof_optical';
+ if(/IR_VS/.test(kind)||ptype==='ir_receiver'||/^(?:VS1838|TSOP382)/.test(mpn))return 'ir_receiver';
+ if(/SDNAND/.test(kind))return 'qfn';
+ if(/LGA|WSOF.*ALS|DFN.*SENS/.test(kind)||params.sensor||/^(?:BME280|BMP280|BMP390|MS5611|SHT30|SHT40|SHT45|SCD41|ICM-42688|LIS3DH|LIS3MDL|LSM6DS|BMI270|BNO055|QMC5883|BH1750|AHT20|SGP40|SGP41)/.test(mpn))return 'lga_sensor';
+ if(/^DIP\d+/.test(kind))return 'dip_ic';
+ if(/XTAL.*(?:CYL|HC49|7015)/.test(kind)||ptype==='crystal_cyl'||ptype==='crystal_hc49s'||/^(?:MC-146|CFS-206|HC49)/.test(mpn))return 'crystal_cyl';
+ if(/FBGA\d+_EMMC/.test(kind)||ptype==='emmc_bga')return 'emmc_bga';
+ if(/FBGA\d+_(?:DDR|LPDDR)/.test(kind)||ptype==='ddr_fbga')return 'ddr_fbga';
+ if(/FBGA|DDR3|DDR4|DDR5|LPDDR/.test(kind)||/MT41K|MT53E|MT60B|W632G|DDR/.test(mpn))return 'dram';
+ if(/UFQFPN|QFPN/.test(kind))return 'qfn';
  if(/LQFP|TQFP|QFP/.test(kind))return 'lqfp';
- if(/SOIC|SOP|TSSOP|MSOP/.test(kind))return 'soic';
- if(/SOT23|SOT-23|SOT223|SC70/.test(kind))return 'sot';
- if(/QFN|DFN|WSON|TDSON|VQFN/.test(kind))return 'qfn';
+ if(pins.length>=100||/BGA|FTG\d+/.test(kind))return 'bga';
+ if(/IND|NR40|NR50|NR60|SRR|SRP|XAL|XEL|CDRH|IHLP|SHIELD/.test(kind)||/^L[_0-9]/.test(p.id)||/^(?:NR40|NR50|NR60|SRP|SRR|CDRH|IHLP|XAL|XEL)/.test(mpn))return 'inductor';
+ if(/OSC|XO|XTAL|DSC1001/.test(kind)||/^Y[_0-9]/.test(p.id)||/^(?:ABM8|ABS07|SG-8018|DSC1001|SIT8008|ECS-327)/.test(mpn))return 'osc';
+ if(/WS2812/.test(kind)||ptype==='led_ws2812')return 'led_ws2812';
+ if(/LED_THT/.test(kind)||ptype==='led_tht')return 'led_tht';
+ if(/LED_SIDE/.test(kind)||ptype==='led_side')return 'led_side';
+ if(/LED.?RGB/.test(kind)||ptype==='led_rgb'||/^WS2812/.test(mpn))return 'led_rgb';
+ if(/SOD|SMA|SMB|SMC|DO214|MINIMELF/.test(kind)||['schottky','switching_diode','tvs_diode','zener_diode'].includes(ptype)||/^(?:SS14|SS34|1N4148|1N5819|B5819|RB521|BAS16|SMBJ|SMCJ|SMAJ|SMF|PESD5V0|BZT52|MM3Z|ZM47|ESD5Z)/.test(mpn))return 'diode_smd';
+ if(/SOIC|ESOP|SOP|TSSOP|MSOP|VSSOP|SSOP/.test(kind))return 'soic';
+ if(/SOT.?23|SOT.?143|SOT.?323|SOT.?363|SOT563|SC70|TSOT/.test(kind))return 'sot';
+ if(/QFN|DFN|WSON|VSON|VQFN|UQFN|WQFN|TQFN|LFCSP|SLP2510|UFQFPN|AQFN|SG48|MLP\d+/.test(kind))return 'qfn';
  if(/LED/.test(kind)||/^D[_0-9]/.test(p.id)||/LTST/.test(mpn))return 'led';
  if(pins.length===2&&(/^C/.test(id)||/^C0\d|^C1\d|^C2\d/.test(kind)))return 'mlcc';
  if(pins.length===2&&(/^R/.test(id)||/^R0\d|^R1\d|^R2\d/.test(kind)))return 'res';
@@ -1227,86 +1413,34 @@ function addComponentMesh(solid,alpha,decalMesh,atlas,item,zFace,opts){
   return;
  }
 
- // --- 4M. Commercial Tactile Push-Button Switch (Dark Housing + Silver Metallic Bezel + Corner Bosses + Actuator) ---
+ // --- 4M. Commercial SMD Tactile Switch (Vertical +Z & Right-Angle Horizontal Actuation Axes!) ---
  if(cls==='tact_btn'){
-  const H=Math.max(2.6,ht), cw=Math.min(bw*0.82,Math.max(bw-1.2,bw*0.72)), ch=Math.min(bh*0.86,Math.max(bh-0.8,bh*0.76));
-  const zBase=Math.min(H*0.50,2.2), zBezel=Math.min(H*0.66,zBase+0.62);
-  const cBlk=tint([0.09,0.10,0.12]), isWhite=/WHITE|IVORY|WHT/i.test(p.mpn+' '+p.id);
-  const cCap=isWhite?tint([0.94,0.92,0.86]):tint([0.11,0.12,0.14]);
-  mesh.bevelBody(xf,cw,ch,0.06,zBase,cBlk,M_PLASTIC,0.09,0.07);
-  mesh.bevelBody(xf,cw*0.98,ch*0.98,zBase,zBezel,C_STEEL,M_STEEL,0.08,0.06);
-  for(const sx of [-1,1]){
-   mesh.prism(xf,sx*cw*0.49-0.14,-ch*0.22,sx*cw*0.49+0.14,ch*0.22,0.45,zBezel,C_STEEL,M_STEEL,0.02);
-   for(const sy of [-1,1])mesh.cyl(xf,sx*cw*0.37,sy*ch*0.37,zBezel,zBezel+0.16,Math.min(cw,ch)*0.07,Math.min(cw,ch)*0.06,10,cBlk,M_PLASTIC);
+  const kindU=(p.package?.kind||'').toUpperCase();
+  const rawAxis=(p.package?.source?.actuation_axis||'').toLowerCase();
+  const axis=['+z','-z','+x','-x','+y','-y'].includes(rawAxis)?rawAxis:(/(?:^|[_-])(?:RA|SIDE)(?:$|[_-])|RIGHT[_-]?ANGLE/.test(kindU)?'-x':'+z');
+  const capCol=/WHITE|IVORY|WHT/i.test(p.mpn+' '+p.id)?tint([0.94,0.92,0.85]):tint([0.09,0.10,0.12]);
+  if(['-x','+x','-y','+y'].includes(axis)){
+   const H=Math.max(0.8,ht), depth=['-x','+x'].includes(axis)?bw:bh, width=['-x','+x'].includes(axis)?bh:bw;
+   const mapST=(s,t)=>axis==='-x'?[s,t]:(axis==='+x'?[-s,-t]:(axis==='-y'?[-t,s]:[t,-s]));
+   const boxST=(s0,t0,s1,t1,z0,z1,c,m)=>{const p0=mapST(s0,t0),p1=mapST(s1,t1);mesh.prism(xf,Math.min(p0[0],p1[0]),Math.min(p0[1],p1[1]),Math.max(p0[0],p1[0]),Math.max(p0[1],p1[1]),z0,z1,c,m)};
+   const rec=Math.min(0.95,depth*0.30), sb0=-depth/2+rec, sb1=depth/2-Math.min(0.10,depth*0.05), tb=width*0.46, to=width*0.50, zb1=H*0.78;
+   boxST(sb0,-tb,sb1,tb,0.05,zb1,tint([0.08,0.09,0.11]),M_PLASTIC);
+   boxST(sb0,-to,sb1,to,zb1,H,C_STEEL,M_STEEL);
+   boxST(sb0,-to,sb1,-tb,0.02,zb1,C_STEEL,M_STEEL);
+   boxST(sb0,tb,sb1,to,0.02,zb1,C_STEEL,M_STEEL);
+   const cl=Math.min(1.05,depth*0.35), cht=Math.min(width*0.26,0.85), cz0=Math.max(0.55,H*0.24), cz1=Math.min(H-0.45,H*0.80);
+   boxST(-depth/2,-cht,-depth/2+cl,cht,cz0,cz1>cz0+0.1?cz1:H*0.80,capCol,M_PLASTIC);
+   for(const pin of pins){const u=mm(pin.raw[0]),v=mm(pin.raw[1]);mesh.prism(xfp,u-0.24,v-0.24,u+0.24,v+0.24,0.0,0.32,C_TIN,M_TIN)}
+   return;
   }
-  mesh.cyl(xf,0,0,zBezel,H,Math.min(cw,ch)*0.29,Math.min(cw,ch)*0.25,18,cCap,M_PLASTIC);
+  const H=Math.max(2.6,ht), cw=bw*0.76, ch=bh*0.84;
+  mesh.bevelBody(xf,cw,ch,0.06,H*0.54,tint([0.11,0.12,0.14]),M_PLASTIC,0.10,0.08);
+  mesh.bevelBody(xf,cw*0.96,ch*0.96,H*0.54,H*0.72,C_STEEL,M_STEEL,0.08,0.06);
+  mesh.cyl(xf,0,0,H*0.72,H,Math.min(cw,ch)*0.29,Math.min(cw,ch)*0.27,16,capCol,M_PLASTIC);
   for(const pin of pins){
    const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
-   const bu=(u>=0?1:-1)*cw*0.48;
+   const bu=Math.sign(u)*cw*0.48;
    mesh.gullLead(xfp,bu,v,0.45,u,v,0.42,C_TIN,M_TIN);
-  }
-  return;
- }
-
- // --- 4N. Phoenix 3.5 mm Pluggable/Screw Terminal Block (#2d7a46 Green + Recessed Wire Ports + Slotted Top Screws) ---
- if(cls==='phoenix_term'){
-  const H=Math.max(7.5,ht), cPhx=tint([0.176,0.478,0.275]), cPhxD=tint([0.125,0.365,0.205]), cCav=tint([0.035,0.04,0.05]);
-  const pCoords=pins.map(q=>[mm(q.raw[0]),mm(q.raw[1])]).sort((a,b)=>a[0]-b[0]);
-  if(!pCoords.length)pCoords.push([-1.75,0],[1.75,0]);
-  const us=pCoords.map(q=>q[0]);
-  let pitch=3.5;
-  for(let i=0;i<us.length-1;i++){const d=us[i+1]-us[i];if(d>0.5&&d<pitch)pitch=d}
-  let vScr=pCoords.reduce((s,q)=>s+q[1],0)/pCoords.length;
-  vScr=Math.max(-bh*0.12,Math.min(bh*0.18,vScr));
-  const vf=-bh/2, vr=bh/2, vCav=-bh*0.16;
-  const zPortLo=1.15, zDeck=Math.max(H-1.35,H*0.78), zPortHi=Math.min(H*0.62,zDeck-0.65);
-  const bayHalf=Math.min(pitch*0.34,1.15), wellR=Math.min(pitch*0.35,1.20), rScr=Math.min(wellR-0.12,1.02);
-  mesh.prism(xf,-bw/2,vf,bw/2,vr,0.05,zPortLo,cPhx,M_PLASTIC,0.04,cPhx,cPhxD);
-  mesh.prism(xf,-bw/2,vCav,bw/2,vr,zPortLo,zDeck,cPhx,M_PLASTIC,0.04,cPhx,cPhxD);
-  mesh.prism(xf,-bw/2,vf,bw/2,vCav,zPortHi,zDeck,cPhx,M_PLASTIC,0.04,cPhx,cPhxD);
-  if(vScr-wellR>vf+0.15)mesh.prism(xf,-bw/2,vf,bw/2,vScr-wellR,zDeck,H,cPhx,M_PLASTIC,0.04,cPhx,cPhxD);
-  if(vr>vScr+wellR+0.15)mesh.prism(xf,-bw/2,vScr+wellR,bw/2,vr,zDeck,H,cPhx,M_PLASTIC,0.04,cPhx,cPhxD);
-  let curP=-bw/2, curT=-bw/2;
-  for(const uPin of us){
-   if(uPin-bayHalf>curP+0.08)mesh.prism(xf,curP,vf,uPin-bayHalf,vCav,zPortLo,zPortHi,cPhx,M_PLASTIC,0.03,cPhx,cPhxD);
-   curP=uPin+bayHalf;
-   if(uPin-wellR>curT+0.08)mesh.prism(xf,curT,vScr-wellR,uPin-wellR,vScr+wellR,zDeck,H,cPhx,M_PLASTIC,0.03,cPhx,cPhxD);
-   curT=uPin+wellR;
-  }
-  if(bw/2>curP+0.08)mesh.prism(xf,curP,vf,bw/2,vCav,zPortLo,zPortHi,cPhx,M_PLASTIC,0.03,cPhx,cPhxD);
-  if(bw/2>curT+0.08)mesh.prism(xf,curT,vScr-wellR,bw/2,vScr+wellR,zDeck,H,cPhx,M_PLASTIC,0.03,cPhx,cPhxD);
-  for(const [uPin,vPin] of pCoords){
-   mesh.prism(xf,uPin-bayHalf,vCav-0.55,uPin+bayHalf,vCav,zPortLo,zPortHi,cCav,[0.92,0,0]);
-   mesh.prism(xf,uPin-bayHalf*0.74,vf+0.55,uPin+bayHalf*0.74,vCav-0.55,zPortLo+0.12,zPortLo+0.68,C_TIN,M_TIN);
-   mesh.prism(xf,uPin-bayHalf*0.74,vf+0.55,uPin+bayHalf*0.74,vCav-0.55,zPortHi-0.68,zPortHi-0.12,C_TIN,M_TIN);
-   const zSlotBot=H-0.62, zScrTop=H-0.22, hw=rScr*0.76, sh=0.17;
-   mesh.cyl(xf,uPin,vScr,zDeck-0.05,zSlotBot,rScr,rScr,16,C_STEEL,M_STEEL);
-   mesh.prism(xf,uPin-hw,vScr-hw,uPin-sh,vScr+hw,zSlotBot,zScrTop,C_TIN,M_STEEL,0.03);
-   mesh.prism(xf,uPin+sh,vScr-hw,uPin+hw,vScr+hw,zSlotBot,zScrTop,C_TIN,M_STEEL,0.03);
-   mesh.prism(xf,uPin-sh,vScr-hw*0.92,uPin+sh,vScr+hw*0.92,zSlotBot,zSlotBot+0.10,cCav,[0.90,0,0]);
-   mesh.cyl(xfp,uPin,vPin,0.0,0.35,0.45,0.45,10,C_TIN,M_TIN);
-  }
-  return;
- }
-
- // --- 4O. JST-XH Shrouded Header (Ivory Nylon Hollow Walls + Front Keying Slot + Gold Vertical Pins) ---
- if(cls==='jst_xh'){
-  const H=Math.max(5.8,ht), wall=0.72, pinHalf=0.32, cIv=tint([0.94,0.92,0.85]), cIvS=tint([0.84,0.81,0.74]);
-  let maxU=bw*0.35, maxV=0;
-  for(const pin of pins){maxU=Math.max(maxU,Math.abs(mm(pin.raw[0])));maxV=Math.max(maxV,Math.abs(mm(pin.raw[1])))}
-  const outX=Math.max(bw/2,maxU+pinHalf+0.55+wall), outY=Math.max(bh/2,maxV+pinHalf+0.55+wall);
-  const zBase=1.35, zSill=2.25, slotHalf=Math.min(Math.max(1.2,(outX-wall)*0.38),2.35);
-  mesh.prism(xf,-outX,-outY,outX,outY,0.05,zBase,cIv,M_PLASTIC,0.04,cIv,cIvS);
-  mesh.prism(xf,-outX,-outY,-outX+wall,outY,zBase,H,cIv,M_PLASTIC,0.03,cIv,cIvS);
-  mesh.prism(xf,outX-wall,-outY,outX,outY,zBase,H,cIv,M_PLASTIC,0.03,cIv,cIvS);
-  mesh.prism(xf,-outX,outY-wall,outX,outY,zBase,H,cIv,M_PLASTIC,0.03,cIv,cIvS);
-  mesh.prism(xf,-outX,-outY,outX,-outY+wall,zBase,zSill,cIv,M_PLASTIC,0.03,cIv,cIvS);
-  if(-slotHalf>-outX+wall*0.5)mesh.prism(xf,-outX,-outY,-slotHalf,-outY+wall,zSill,H,cIv,M_PLASTIC,0.03,cIv,cIvS);
-  if(outX-wall*0.5>slotHalf)mesh.prism(xf,slotHalf,-outY,outX,-outY+wall,zSill,H,cIv,M_PLASTIC,0.03,cIv,cIvS);
-  for(const sx of [-1,1]){const rx=sx*outX*0.55;mesh.prism(xf,rx-0.35,outY,rx+0.35,outY+0.32,zBase,H-0.35,cIv,M_PLASTIC,0.02)}
-  for(const pin of pins){
-   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
-   mesh.prism(xfp,u-pinHalf,v-pinHalf,u+pinHalf,v+pinHalf,0.25,H-0.90,C_GOLD,M_GOLD,0.04);
   }
   return;
  }
@@ -1327,30 +1461,44 @@ function addComponentMesh(solid,alpha,decalMesh,atlas,item,zFace,opts){
   return;
  }
 
- // --- 6. LQFP & SOIC ICs (Trapezoidal Bevel Body + Real S-Curve Bent Gull-Wing Leads + Laser Marking) ---
- if(cls==='lqfp'||cls==='soic'){
-  const H=Math.max(1.2,ht), standOff=0.14;
-  const bodyW=cls==='lqfp'?bw*0.70:bw*0.58, bodyH=cls==='lqfp'?bh*0.70:bh*0.88;
+ // --- 6A. LQFP Quad Flat Pack ICs (Drafted Body + Pin-1 Dot + 4-Sided Gull-Wing Leads + Laser Marking) ---
+ if(cls==='lqfp'){
+  const H=Math.max(0.35,ht), standOff=Math.min(0.14,H*0.14), bodyW=bw*0.70, bodyH=bh*0.70, zMid=(standOff+H)*0.48;
   mesh.bevelBody(xf,bodyW,bodyH,standOff,H,C_IC,M_IC,0.28,0.34,null,C_IC_S);
-  // Real bent S-curve gull-wing leads connecting body perimeter directly to each pad!
-  const zMid=(standOff+H)*0.48;
+  mesh.cyl(xf,-bodyW*0.30,bodyH*0.30,H-0.02,H+0.02,Math.min(bodyW,bodyH)*0.06,Math.min(bodyW,bodyH)*0.06,10,tint([0.62,0.66,0.70]),M_IC);
   for(const pin of pins){
    const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
-   const leadW=Math.min(0.44,Math.max(0.18,Math.min(mm(pin.land.size?.[0]||250),mm(pin.land.size?.[1]||250))*0.78));
+   const leadW=Math.min(0.42,Math.max(0.16,Math.min(mm(pin.land.size?.[0]||250),mm(pin.land.size?.[1]||250))*0.78));
    let bu=u,bv=v;
-   if(Math.abs(u/bodyW)>=Math.abs(v/bodyH))bu=Math.sign(u)*bodyW*0.49;
-   else bv=Math.sign(v)*bodyH*0.49;
+   if(Math.abs(u/bodyW)>=Math.abs(v/bodyH))bu=Math.sign(u)*bodyW*0.49;else bv=Math.sign(v)*bodyH*0.49;
    mesh.gullLead(xfp,bu,bv,zMid,u,v,leadW,C_TIN,M_TIN);
   }
   const tag=p.mpn.replace(/-.*/,'').slice(0,10);
-  const uv=atlas.tile('ic:'+tag,c=>drawLaserLabel(c,tag,p.id,{dot:true,f1:'700 18px Consolas,monospace',f2:'600 14px Consolas,monospace'}));
+  const uv=atlas.tile('lqfp:'+tag,c=>drawLaserLabel(c,tag,p.id,{dot:true,f1:'700 18px Consolas,monospace',f2:'600 14px Consolas,monospace'}));
+  addDecalQuad(decalMesh,xf,bodyW*0.82,bodyH*0.82,H+0.025,uv,[1,1,1,aMul],[0.48,0.06,0]);
+  return;
+ }
+
+ // --- 6B. SOIC / TSSOP / MSOP / SSOP Gull-Wing ICs (Drafted Body + Pin-1 Dot + Dual Gull-Wing Leads) ---
+ if(cls==='soic'){
+  const H=Math.max(0.35,ht), standOff=Math.min(0.10,H*0.12), bodyW=bw*0.58, bodyH=bh*0.88, zMid=(standOff+H)*0.48;
+  mesh.bevelBody(xf,bodyW,bodyH,standOff,H,C_IC,M_IC,0.22,0.26,null,C_IC_S);
+  mesh.cyl(xf,-bodyW*0.26,bodyH*0.32,H-0.02,H+0.02,Math.min(bodyW,bodyH)*0.08,Math.min(bodyW,bodyH)*0.08,10,tint([0.62,0.66,0.70]),M_IC);
+  for(const pin of pins){
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
+   const leadW=Math.min(0.44,Math.max(0.18,Math.min(mm(pin.land.size?.[0]||250),mm(pin.land.size?.[1]||250))*0.78));
+   const bu=Math.sign(u)*bodyW*0.49;
+   mesh.gullLead(xfp,bu,v,zMid,u,v,leadW,C_TIN,M_TIN);
+  }
+  const tag=p.mpn.replace(/-.*/,'').slice(0,10);
+  const uv=atlas.tile('soic:'+tag,c=>drawLaserLabel(c,tag,p.id,{dot:true,f1:'700 18px Consolas,monospace',f2:'600 14px Consolas,monospace'}));
   addDecalQuad(decalMesh,xf,bodyW*0.82,bodyH*0.82,H+0.025,uv,[1,1,1,aMul],[0.48,0.06,0]);
   return;
  }
 
  // --- 6B. SOT-23 / SC-70 Small-Outline Molded Regulators (Crisp Body + Real S-Curve Gull-Wing Leads) ---
  if(cls==='sot'){
-  const H=Math.max(0.95,ht), standOff=0.10, bodyW=bw*0.84, bodyH=bh*0.46;
+  const H=Math.max(0.35,ht), standOff=Math.min(0.10,H*0.12), bodyW=bw*0.84, bodyH=bh*0.46;
   mesh.bevelBody(xf,bodyW,bodyH,standOff,H,C_IC,M_IC,0.12,0.14,null,C_IC_S);
   const zMid=(standOff+H)*0.46;
   for(const pin of pins){
@@ -1366,7 +1514,7 @@ function addComponentMesh(solid,alpha,decalMesh,atlas,item,zFace,opts){
 
  // --- 7. VQFN / QFN ICs (Precision Matte Charcoal Body + Wettable Silver Side Flank Pins + Laser Text) ---
  if(cls==='qfn'){
-  const H=Math.max(0.85,ht), cw=bw*0.82, ch=bh*0.82;
+  const H=Math.max(0.35,ht), cw=bw*0.88, ch=bh*0.88;
   mesh.bevelBody(xf,cw,ch,0.04,H,C_IC,M_IC,0.12,0.10,null,C_IC_S);
   for(const pin of pins){
    const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
@@ -1449,44 +1597,1011 @@ function addComponentMesh(solid,alpha,decalMesh,atlas,item,zFace,opts){
   return;
  }
 
- // --- 12. Tag-Connect TC2030 & Power Solder Lugs ---
- if(cls==='tag'||cls==='pwr_pad'){
+ // --- 12. Dedicated Per-Class Industrial 3D Models (131 / 131 Full Parity with experiments/models_3d/) ---
+ const C_BLK=tint([0.07,0.08,0.09]), C_IVR=tint([0.94,0.92,0.85]), C_PTFE=tint([0.96,0.96,0.94]);
+ const C_PHX=tint([0.176,0.478,0.275]), C_BLU=tint([0.07,0.34,0.74]), C_RED=tint([0.78,0.12,0.14]);
+ const C_YEL=tint([0.95,0.78,0.08]), C_TANT=tint([0.92,0.70,0.14]), C_BRASS=tint([0.86,0.68,0.24]);
+ const C_COP=tint([0.80,0.44,0.18]), C_FER=tint([0.19,0.20,0.22]), C_NAV=tint([0.08,0.14,0.30]);
+ const C_RFG=tint([0.07,0.30,0.18]), C_OPT=tint([0.16,0.10,0.30]), C_MRK=tint([0.62,0.66,0.70]);
+ const M_BRASS=[0.22,0.90,0], M_COP=[0.26,0.86,0], M_GLASS=[0.10,0.12,0];
+ const pin1=(u,v,zt,r,col=C_MRK)=>mesh.cyl(xf,u,v,zt-0.02,zt+0.02,r,r,10,col,M_IC);
+ const clampU=(u,m=0)=>Math.max(-bw*0.5+m,Math.min(bw*0.5-m,u));
+ const clampV=(v,m=0)=>Math.max(-bh*0.5+m,Math.min(bh*0.5-m,v));
+
+ if(cls==='tag'){
   for(const pin of pins){
    const u=mm(pin.raw[0]),v=mm(pin.raw[1]),pw=mm(pin.land.size?.[0]||780),ph=mm(pin.land.size?.[1]||780);
-   if(cls==='tag')mesh.cyl(xfp,u,v,0.0,0.08,Math.min(pw,ph)*0.48,Math.min(pw,ph)*0.45,12,C_GOLD,M_GOLD);
-   else mesh.prism(xfp,u-pw/2,v-ph/2,u+pw/2,v+ph/2,0.0,0.22,C_GOLD,M_GOLD,0.06);
+   mesh.cyl(xfp,u,v,0.0,0.08,Math.min(pw,ph)*0.48,Math.min(pw,ph)*0.45,12,C_GOLD,M_GOLD);
   }
   return;
  }
-
- // --- 13. SMD JST-GH / JST-SH / Shrouded Connectors / Pin Headers / Phoenix Terminals ---
- if(cls==='jst'||cls==='terminal'){
-  const isGreen=/PHOENIX/.test((p.package?.kind||'').toUpperCase());
-  const housing=isGreen?tint([0.09,0.46,0.34]):tint([0.92,0.90,0.84]);
-  const H=Math.max(2.8,ht), wall=0.45;
-  let maxU=bw*0.35;
-  for(const pin of pins)maxU=Math.max(maxU,Math.abs(mm(pin.raw[0])));
-  const outX=Math.max(bw/2,maxU+0.72), outY=bh/2;
-  mesh.prism(xf,-outX,-outY,outX,outY,0.05,0.85,housing,M_PLASTIC);
-  mesh.prism(xf,-outX,-outY,-outX+wall,outY,0.85,H,housing,M_PLASTIC);
-  mesh.prism(xf,outX-wall,-outY,outX,outY,0.85,H,housing,M_PLASTIC);
-  mesh.prism(xf,-outX,outY-wall,outX,outY,0.85,H,housing,M_PLASTIC);
-  // Front corner retention lips framing the open mating slot
-  mesh.prism(xf,-outX,-outY,-outX+wall*2.2,-outY+wall,0.85,H,housing,M_PLASTIC);
-  mesh.prism(xf,outX-wall*2.2,-outY,outX,-outY+wall,0.85,H,housing,M_PLASTIC);
+ if(cls==='pwr_pad'){
   for(const pin of pins){
-   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
-   mesh.prism(xfp,u-0.18,v-0.18,u+0.18,v+0.18,0.1,H*0.78,C_GOLD,M_GOLD);
+   const u=mm(pin.raw[0]),v=mm(pin.raw[1]),pw=mm(pin.land.size?.[0]||780),ph=mm(pin.land.size?.[1]||780);
+   mesh.prism(xfp,u-pw/2,v-ph/2,u+pw/2,v+ph/2,0.0,0.24,C_GOLD,M_GOLD,0.06);
+  }
+  return;
+ }
+ if(cls==='jst'){
+  const H=Math.max(2.8,ht), wall=Math.min(0.50,bw*0.10,bh*0.16);
+  mesh.prism(xf,-bw/2,-bh/2,bw/2,bh/2,0.05,0.85,C_IVR,M_PLASTIC);
+  mesh.prism(xf,-bw/2,-bh/2,-bw/2+wall,bh/2,0.85,H,C_IVR,M_PLASTIC);
+  mesh.prism(xf,bw/2-wall,-bh/2,bw/2,bh/2,0.85,H,C_IVR,M_PLASTIC);
+  mesh.prism(xf,-bw/2,bh/2-wall,bw/2,bh/2,0.85,H,C_IVR,M_PLASTIC);
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.25),v=clampV(mm(pin.raw[1]),0.25);mesh.prism(xfp,u-0.18,v-0.18,u+0.18,v+0.18,0.15,H*0.80,C_GOLD,M_GOLD)}
+  return;
+ }
+ if(cls==='terminal'){
+  const H=Math.max(7.5,ht);
+  mesh.bevelBody(xf,bw*0.98,bh*0.98,0.06,H,C_PHX,M_PLASTIC,0.20,0.18);
+  for(const pin of pins){
+   const u=clampU(mm(pin.raw[0]),1.2);
+   mesh.prism(xf,u-1.1,-bh*0.50,u+1.1,-bh*0.14,1.2,H*0.60,C_BLK,M_PLASTIC);
+   mesh.cyl(xf,u,0,H-0.45,H+0.02,1.15,1.15,12,C_TIN,M_TIN);
   }
   return;
  }
  if(cls==='header'){
   const H=Math.max(6.0,ht);
-  mesh.prism(xf,-bw/2,-bh/2,bw/2,bh/2,0.0,2.5,C_IC,M_PLASTIC);
-  for(const pin of pins){
-   const u=mm(pin.raw[0]),v=mm(pin.raw[1]);
-   mesh.prism(xfp,u-0.31,v-0.31,u+0.31,v+0.31,2.5,H,C_GOLD,M_GOLD,0.05);
+  mesh.bevelBody(xf,bw*0.98,bh*0.98,0.04,2.50,C_BLK,M_PLASTIC,0.12,0.10);
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.32),v=clampV(mm(pin.raw[1]),0.32);mesh.prism(xfp,u-0.30,v-0.30,u+0.30,v+0.30,0.0,H,C_GOLD,M_GOLD,0.06)}
+  return;
+ }
+ if(cls==='shield_io'){
+  const H=Math.max(5.0,ht), wall=Math.min(0.55,bw*0.08,H*0.14), vf=-bh*0.49, vr=bh*0.49;
+  mesh.prism(xf,-bw*0.49,vf,bw*0.49,vr,0.06,0.06+wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.49,vf,bw*0.49,vr,H-wall,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.49,vf,-bw*0.49+wall,vr,0.06+wall,H-wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,bw*0.49-wall,vf,bw*0.49,vr,0.06+wall,H-wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.49+wall,vr-wall,bw*0.49-wall,vr,0.06+wall,H-wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.34,vf+0.6,bw*0.34,vr-wall-0.8,H*0.42,H*0.58,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.30,vf+0.8,bw*0.30,vr-wall-1.2,H*0.58,H*0.64,C_GOLD,M_GOLD);
+  return;
+ }
+ if(cls==='usbc_vert'){
+  const H=Math.max(8.5,ht), hw=Math.min(bw*0.48,4.48), hh=Math.min(bh*0.48,1.62), wall=Math.min(0.36,hh*0.24);
+  const outP=chamferRect2D(-hw,-hh,hw,hh,hh*0.65,'all'), inP=chamferRect2D(-hw+wall,-hh+wall,hw-wall,hh-wall,Math.max(0.1,(hh-wall)*0.65),'all');
+  mesh.xyPrism(xf,outP,0.08,0.90,C_STEEL,M_STEEL);
+  mesh.hollowRingZ(xf,outP,inP,0.90,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-hw*0.70,-0.32,hw*0.70,0.32,0.90,H-0.85,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-hw*0.62,-0.36,hw*0.62,0.36,H-3.6,H-1.1,C_GOLD,M_GOLD);
+  return;
+ }
+ if(cls==='micro_usb'){
+  const H=Math.max(2.4,ht), wall=0.32, vf=-bh*0.49, vr=bh*0.44;
+  mesh.prism(xf,-bw*0.46,vf,bw*0.46,vr,0.06,0.06+wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.49,vf,bw*0.49,vr,H-wall,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.49,vf,-bw*0.49+wall,vr,0.06+wall,H-wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,bw*0.49-wall,vf,bw*0.49,vr,0.06+wall,H-wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.44,vr-0.4,bw*0.44,vr,0.06+wall,H-wall,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.32,vf+0.4,bw*0.32,vr-0.4,H*0.42,H*0.58,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.26,vf+0.5,bw*0.26,vr-0.6,H*0.58,H*0.64,C_GOLD,M_GOLD);
+  return;
+ }
+ if(cls==='usba_single'){
+  const H=Math.max(5.6,ht), wall=0.55, vf=-bh/2, vr=bh/2;
+  mesh.prism(xf,-bw/2,vf,-bw/2+wall,vr,0.05,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,bw/2-wall,vf,bw/2,vr,0.05,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw/2,vr-wall,bw/2,vr,0.05,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw/2,vf,bw/2,vr,H-wall,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw/2,vf,bw/2,vr,0.05,0.65,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.39,vf+1.0,bw*0.39,vr-1.5,H*0.54,H-wall-0.5,C_IVR,M_PLASTIC);
+  for(let k=0;k<4;k++){const ku=-3.0+k*2.0;mesh.prism(xf,ku-0.34,vf+1.6,ku+0.34,vr-2.2,H*0.48,H*0.56,C_GOLD,M_GOLD)}
+  return;
+ }
+ if(cls==='usb_typeb'){
+  const H=Math.max(9.5,ht), wall=0.72, vf=-bh*0.49, vr=bh*0.49;
+  mesh.prism(xf,-bw*0.48,vf,bw*0.48,vr,0.12,0.12+wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.36,vf,bw*0.36,vr,H-wall,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.48,vf,-bw*0.48+wall,vr,0.12+wall,H-wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,bw*0.48-wall,vf,bw*0.48,vr,0.12+wall,H-wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.48,vr-wall,bw*0.48,vr,0.12,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.24,-bh*0.36,bw*0.24,bh*0.36,H*0.32,H*0.68,C_IVR,M_PLASTIC);
+  mesh.prism(xf,-bw*0.20,-bh*0.34,bw*0.20,bh*0.12,H*0.68,H*0.74,C_GOLD,M_GOLD);
+  return;
+ }
+ if(cls==='displayport'){
+  const H=Math.max(5.0,ht), wall=0.55, vf=-bh*0.49, vr=bh*0.49;
+  mesh.prism(xf,-bw*0.48,vf,bw*0.48,vr,0.14,0.14+wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.48,vf,bw*0.48,vr,H-wall,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.48,vf,-bw*0.48+wall,vr,0.14+wall,H-wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,bw*0.48-wall,vf,bw*0.48,vr,0.14+wall,H-wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,bw*0.34,vf,bw*0.48,vr,0.14,H*0.38,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.48,vr-1.0,bw*0.48,vr,0.14,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.34,vf+0.6,bw*0.34,vr-1.0,H*0.42,H*0.58,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.30,vf+0.8,bw*0.30,vr-1.4,H*0.58,H*0.64,C_GOLD,M_GOLD);
+  return;
+ }
+ if(cls==='rj45_dual_poe'){
+  const H=Math.max(12.5,ht), isDual=/DUAL/i.test(p.package?.kind||'')||bw>24;
+  mesh.prism(xf,-bw*0.49,-bh*0.22,bw*0.49,bh*0.49,0.10,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.49,-bh*0.49,bw*0.49,-bh*0.22,H-1.2,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.49,-bh*0.49,bw*0.49,-bh*0.22,0.10,1.0,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.49,-bh*0.49,-bw*0.49+1.0,-bh*0.22,1.0,H-1.2,C_STEEL,M_STEEL);
+  mesh.prism(xf,bw*0.49-1.0,-bh*0.49,bw*0.49,-bh*0.22,1.0,H-1.2,C_STEEL,M_STEEL);
+  const ports=isDual?[-bw*0.24,bw*0.24]:[0];
+  if(isDual)mesh.prism(xf,-0.75,-bh*0.49,0.75,-bh*0.22,1.0,H-1.2,C_STEEL,M_STEEL);
+  for(const pu of ports){
+   mesh.prism(xf,pu-5.2,-bh*0.34,pu+5.2,-bh*0.22,1.2,H-2.6,C_BLK,M_PLASTIC);
+   mesh.prism(xf,pu-4.0,-bh*0.44,pu+4.0,-bh*0.28,1.4,2.8,C_GOLD,M_GOLD);
+   mesh.prism(xf,pu-5.8,-bh*0.49,pu-3.6,-bh*0.36,H-2.4,H-1.2,tint([0.14,0.96,0.44]),[0.14,0.05,0.72]);
+   mesh.prism(xf,pu+3.6,-bh*0.49,pu+5.8,-bh*0.36,H-2.4,H-1.2,tint([1.0,0.64,0.10]),[0.14,0.05,0.72]);
   }
+  return;
+ }
+ if(cls==='sfp_cage'){
+  const H=Math.max(9.5,ht), wall=0.65;
+  mesh.prism(xf,-bw*0.49,-bh*0.49,bw*0.49,bh*0.49,0.08,wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.49,-bh*0.49,bw*0.49,bh*0.49,H-wall,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.49,-bh*0.49,-bw*0.49+wall,bh*0.49,wall,H-wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,bw*0.49-wall,-bh*0.49,bw*0.49,bh*0.49,wall,H-wall,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.49,bh*0.46,bw*0.49,bh*0.49,wall,H-wall,C_STEEL,M_STEEL);
+  for(let k=0;k<4;k++){const fu=-bw*0.34+k*(bw*0.68/3);mesh.prism(xf,fu-0.8,-bh*0.49,fu+0.8,-bh*0.40,H,H+0.12,C_TIN,M_STEEL)}
+  mesh.prism(xf,-bw*0.38,bh*0.22,bw*0.38,bh*0.46,wall,H*0.62,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.32,bh*0.18,bw*0.32,bh*0.24,H*0.24,H*0.46,C_GOLD,M_GOLD);
+  return;
+ }
+ if(cls==='pcie_slot'){
+  const H=Math.max(10.0,ht);
+  mesh.prism(xf,-bw*0.49,-bh*0.48,bw*0.49,bh*0.48,0.10,H*0.26,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.49,-bh*0.48,bw*0.49,-bh*0.16,H*0.26,H,C_BLK,M_PLASTIC,0.08);
+  mesh.prism(xf,-bw*0.49,bh*0.16,bw*0.49,bh*0.48,H*0.26,H,C_BLK,M_PLASTIC,0.08);
+  mesh.prism(xf,-bw*0.49,-bh*0.48,-bw*0.43,bh*0.48,H*0.26,H,C_BLK,M_PLASTIC);
+  mesh.prism(xf,bw*0.43,-bh*0.48,bw*0.49,bh*0.48,H*0.26,H,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.14,-bh*0.18,-bw*0.08,bh*0.18,H*0.26,H*0.90,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.41,-bh*0.14,bw*0.41,bh*0.14,H*0.30,H*0.70,C_GOLD,M_GOLD);
+  return;
+ }
+ if(cls==='sodimm_slot'){
+  const H=Math.max(4.8,ht);
+  mesh.prism(xf,-bw*0.49,-bh*0.16,bw*0.49,bh*0.48,0.12,H*0.38,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.49,-bh*0.16,bw*0.49,bh*0.48,H*0.76,H,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.49,bh*0.18,bw*0.49,bh*0.48,H*0.38,H*0.76,C_BLK,M_PLASTIC);
+  mesh.prism(xf,bw*0.04,-bh*0.16,bw*0.09,bh*0.20,H*0.38,H*0.76,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.45,-bh*0.14,bw*0.45,bh*0.12,H*0.42,H*0.72,C_GOLD,M_GOLD);
+  mesh.prism(xf,-bw*0.49,-bh*0.49,-bw*0.45,-bh*0.12,0.20,H*0.88,C_STEEL,M_STEEL);
+  mesh.prism(xf,bw*0.45,-bh*0.49,bw*0.49,-bh*0.12,0.20,H*0.88,C_STEEL,M_STEEL);
+  return;
+ }
+ if(cls==='b2b_mezz'){
+  const H=Math.max(1.2,ht);
+  mesh.prism(xf,-bw*0.49,-bh*0.48,bw*0.49,bh*0.48,0.04,H*0.34,C_IVR,M_PLASTIC);
+  mesh.prism(xf,-bw*0.45,-bh*0.46,bw*0.45,-bh*0.28,H*0.34,H,C_IVR,M_PLASTIC);
+  mesh.prism(xf,-bw*0.45,bh*0.28,bw*0.45,bh*0.46,H*0.34,H,C_IVR,M_PLASTIC);
+  mesh.prism(xf,-bw*0.41,-bh*0.13,bw*0.41,bh*0.13,H*0.34,H*0.92,C_IVR,M_PLASTIC);
+  mesh.prism(xf,-bw*0.49,-bh*0.46,-bw*0.44,bh*0.46,0.0,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,bw*0.44,-bh*0.46,bw*0.49,bh*0.46,0.0,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.40,-bh*0.26,bw*0.40,bh*0.26,H*0.34,H*0.76,C_GOLD,M_GOLD);
+  return;
+ }
+ if(cls==='sd_full'){
+  const H=Math.max(2.6,ht);
+  mesh.prism(xf,-bw*0.48,-bh*0.42,bw*0.48,bh*0.48,0.05,H*0.34,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.49,-bh*0.48,bw*0.49,bh*0.48,H*0.72,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.34,-bh*0.24,bw*0.34,bh*0.28,H,H+0.12,C_TIN,M_STEEL);
+  mesh.prism(xf,-bw*0.49,-bh*0.48,-bw*0.44,bh*0.48,0.05,H*0.72,C_STEEL,M_STEEL);
+  mesh.prism(xf,bw*0.44,-bh*0.48,bw*0.49,bh*0.48,0.05,H*0.72,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.36,-bh*0.42,bw*0.36,-bh*0.24,H*0.34,H*0.54,C_GOLD,M_GOLD);
+  return;
+ }
+ if(cls==='sim_slot'){
+  const H=Math.max(1.3,ht), wall=0.45;
+  mesh.prism(xf,-bw*0.49,-bh*0.49,-bw*0.49+wall,bh*0.49,0.05,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,bw*0.49-wall,-bh*0.49,bw*0.49,bh*0.49,0.05,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.49,bh*0.49-wall,bw*0.49,bh*0.49,0.05,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.49,-bh*0.49,bw*0.49,-bh*0.16,H-0.24,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.49,bh*0.16,bw*0.49,bh*0.49,H-0.24,H,C_STEEL,M_STEEL);
+  for(let k=0;k<3;k++){const ku=-bw*0.24+k*bw*0.24;mesh.prism(xf,ku-0.35,-bh*0.12,ku+0.35,bh*0.12,0.10,0.34,C_GOLD,M_GOLD)}
+  return;
+ }
+ if(cls==='fpc_05mm'){
+  const H=Math.max(1.6,ht);
+  mesh.prism(xf,-bw*0.49,-bh*0.44,bw*0.49,bh*0.38,0.05,H*0.76,C_IVR,M_PLASTIC);
+  mesh.prism(xf,-bw*0.42,-bh*0.10,bw*0.42,bh*0.46,H*0.56,H,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.42,-bh*0.46,bw*0.42,-bh*0.30,H*0.18,H*0.58,C_BLK,M_PLASTIC);
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.12),v=clampV(mm(pin.raw[1]),0.34);mesh.prism(xfp,u-0.11,v-0.32,u+0.11,v+0.32,0,0.24,C_GOLD,M_GOLD)}
+  return;
+ }
+ if(cls==='idc_box'){
+  const H=Math.max(5.0,ht), wall=Math.min(1.1,bw*0.08,bh*0.12), zb=Math.min(2.0,H*0.30), notch=Math.min(2.2,bw*0.17);
+  mesh.prism(xf,-bw/2,-bh/2,bw/2,bh/2,0.05,zb,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw/2,-bh/2,-bw/2+wall,bh/2,zb,H,C_BLK,M_PLASTIC);
+  mesh.prism(xf,bw/2-wall,-bh/2,bw/2,bh/2,zb,H,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw/2,bh/2-wall,bw/2,bh/2,zb,H,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw/2,-bh/2,-notch,-bh/2+wall,zb,H,C_BLK,M_PLASTIC);
+  mesh.prism(xf,notch,-bh/2,bw/2,-bh/2+wall,zb,H,C_BLK,M_PLASTIC);
+  const ph=bw<14?0.20:0.30;
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),wall+ph),v=clampV(mm(pin.raw[1]),wall+ph);mesh.prism(xfp,u-ph,v-ph,u+ph,v+ph,zb,H-0.8,C_GOLD,M_GOLD)}
+  return;
+ }
+ if(cls==='female_header'){
+  const H=Math.max(7.5,ht);
+  mesh.bevelBody(xf,bw*0.98,bh*0.98,0.12,H,C_BLK,M_PLASTIC,0.12,0.12);
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.42),v=clampV(mm(pin.raw[1]),0.42);mesh.prism(xfp,u-0.38,v-0.38,u+0.38,v+0.38,H-0.25,H+0.02,C_GOLD,M_GOLD)}
+  return;
+ }
+ if(cls==='pogo_pin'){
+  const H=Math.max(5.5,ht), zb=Math.min(2.6,H*0.38);
+  mesh.bevelBody(xf,bw*0.96,bh*0.92,0.08,zb,C_BLK,M_PLASTIC,0.12,0.10);
+  for(const pin of pins){
+   const u=clampU(mm(pin.raw[0]),0.68),v=clampV(mm(pin.raw[1]),0.68);
+   mesh.cyl(xfp,u,v,zb,H*0.76,0.62,0.58,10,C_BRASS,M_BRASS);
+   mesh.domedCyl(xfp,u,v,H*0.76,H,0.38,0.32,10,C_GOLD,M_GOLD);
+  }
+  return;
+ }
+ if(cls==='jst_xh'){
+  const isRA=/(?:^|[_-])RA(?:$|[_-])|RIGHT[_-]?ANGLE/i.test(p.package?.kind||'')||/^S\d+B-XH/i.test(p.mpn||'');
+  const H=Math.max(isRA?4.2:5.8,ht), wall=0.72, ox=bw/2, oy=bh/2;
+  if(isRA){
+   mesh.prism(xf,-ox,-oy,ox,oy*0.72,0.05,0.8,C_IVR,M_PLASTIC);
+   mesh.prism(xf,-ox,-oy,-ox+wall,oy*0.72,0.8,H-wall,C_IVR,M_PLASTIC);
+   mesh.prism(xf,ox-wall,-oy,ox,oy*0.72,0.8,H-wall,C_IVR,M_PLASTIC);
+   mesh.prism(xf,-ox+wall,oy*0.42,ox-wall,oy*0.72,0.8,H-wall,C_IVR,M_PLASTIC);
+   mesh.prism(xf,-ox,-oy+1.8,ox,oy*0.72,H-wall,H,C_IVR,M_PLASTIC);
+   for(const pin of pins){const u=clampU(mm(pin.raw[0]),wall+0.32);mesh.prism(xfp,u-0.30,-oy+1.0,u+0.30,oy*0.42,H*0.45,H*0.58,C_GOLD,M_GOLD)}
+  }else{
+   mesh.prism(xf,-ox,-oy,ox,oy,0.05,1.35,C_IVR,M_PLASTIC);
+   mesh.prism(xf,-ox,-oy,-ox+wall,oy,1.35,H,C_IVR,M_PLASTIC);
+   mesh.prism(xf,ox-wall,-oy,ox,oy,1.35,H,C_IVR,M_PLASTIC);
+   mesh.prism(xf,-ox,oy-wall,ox,oy,1.35,H,C_IVR,M_PLASTIC);
+   mesh.prism(xf,-ox,-oy,-ox*0.35,-oy+wall,1.35,H,C_IVR,M_PLASTIC);
+   mesh.prism(xf,ox*0.35,-oy,ox,-oy+wall,1.35,H,C_IVR,M_PLASTIC);
+   for(const pin of pins){const u=clampU(mm(pin.raw[0]),wall+0.32),v=clampV(mm(pin.raw[1]),wall+0.32);mesh.prism(xfp,u-0.30,v-0.30,u+0.30,v+0.30,0.3,H-0.9,C_GOLD,M_GOLD)}
+  }
+  return;
+ }
+ if(cls==='jst_sh_gh_ph'){
+  const H=Math.max(2.8,ht), wall=Math.min(0.65,bw*0.10,bh*0.16), ox=bw/2, oy=bh/2;
+  mesh.prism(xf,-ox,-oy,ox,oy,0.05,Math.min(1.1,H*0.28),C_IVR,M_PLASTIC);
+  mesh.prism(xf,-ox,-oy,-ox+wall,oy,Math.min(1.1,H*0.28),H,C_IVR,M_PLASTIC);
+  mesh.prism(xf,ox-wall,-oy,ox,oy,Math.min(1.1,H*0.28),H,C_IVR,M_PLASTIC);
+  mesh.prism(xf,-ox,oy-wall,ox,oy,Math.min(1.1,H*0.28),H,C_IVR,M_PLASTIC);
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),wall+0.22),v=clampV(mm(pin.raw[1]),wall+0.22);mesh.prism(xfp,u-0.22,v-0.22,u+0.22,v+0.22,0.2,H-0.4,C_GOLD,M_GOLD)}
+  return;
+ }
+ if(cls==='phoenix_term'){
+  const H=Math.max(7.5,ht), zDeck=H*0.80;
+  mesh.prism(xf,-bw/2,-bh/2,bw/2,bh/2,0.05,1.15,C_PHX,M_PLASTIC);
+  mesh.prism(xf,-bw/2,-bh*0.16,bw/2,bh/2,1.15,zDeck,C_PHX,M_PLASTIC);
+  mesh.prism(xf,-bw/2,-bh/2,bw/2,-bh*0.16,H*0.60,zDeck,C_PHX,M_PLASTIC);
+  mesh.prism(xf,-bw/2,-bh/2,bw/2,bh/2,zDeck,H,C_PHX,M_PLASTIC);
+  for(const pin of pins){
+   const u=clampU(mm(pin.raw[0]),1.2);
+   mesh.prism(xf,u-1.1,-bh/2+0.04,u+1.1,-bh*0.16,1.15,H*0.60,C_BLK,M_PLASTIC);
+   mesh.prism(xf,u-0.8,-bh/2+0.45,u+0.8,-bh*0.20,1.3,2.0,C_TIN,M_TIN);
+   mesh.cyl(xf,u,0,H-0.45,H+0.02,1.02,1.02,12,C_TIN,M_TIN);
+   mesh.prism(xf,u-0.75,-0.16,u+0.75,0.16,H-0.06,H+0.04,C_BLK,M_PLASTIC);
+  }
+  return;
+ }
+ if(cls==='kf_terminal'){
+  const H=Math.max(8.5,ht);
+  mesh.bevelBody(xf,bw*0.99,bh*0.99,0.06,H,C_BLU,M_PLASTIC,0.18,0.16);
+  for(const pin of pins){
+   const u=clampU(mm(pin.raw[0]),1.4);
+   mesh.prism(xf,u-1.3,-bh/2+0.04,u+1.3,-bh*0.12,1.4,H*0.56,C_BLK,M_PLASTIC);
+   mesh.cyl(xf,u,0,H-0.45,H+0.02,1.32,1.32,12,C_TIN,M_TIN);
+   mesh.prism(xf,u-0.9,-0.18,u+0.9,0.18,H-0.06,H+0.04,C_BLK,M_PLASTIC);
+  }
+  return;
+ }
+ if(cls==='plug_term_ra'){
+  const H=Math.max(6.5,ht), wall=Math.min(1.1,bw*0.12,H*0.16);
+  mesh.prism(xf,-bw*0.49,bh*0.18,bw*0.49,bh*0.49,0.08,H,C_PHX,M_PLASTIC);
+  mesh.prism(xf,-bw*0.49,-bh*0.49,bw*0.49,bh*0.18,0.08,wall,C_PHX,M_PLASTIC);
+  mesh.prism(xf,-bw*0.49,-bh*0.49,bw*0.49,bh*0.18,H-wall,H,C_PHX,M_PLASTIC);
+  mesh.prism(xf,-bw*0.49,-bh*0.49,-bw*0.49+wall,bh*0.18,wall,H-wall,C_PHX,M_PLASTIC);
+  mesh.prism(xf,bw*0.49-wall,-bh*0.49,bw*0.49,bh*0.18,wall,H-wall,C_PHX,M_PLASTIC);
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.40);mesh.prism(xf,u-0.35,-bh*0.38,u+0.35,bh*0.20,H*0.44,H*0.56,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='din_term_2tier'){
+  const H=Math.max(18.0,ht), zLo=H*0.54;
+  mesh.prism(xf,-bw*0.49,-bh*0.49,bw*0.49,bh*0.10,0.12,zLo,C_PHX,M_PLASTIC);
+  mesh.prism(xf,-bw*0.49,-bh*0.08,bw*0.49,bh*0.49,0.12,H,C_PHX,M_PLASTIC);
+  for(const pin of pins){
+   const u=clampU(mm(pin.raw[0]),1.5), v=mm(pin.raw[1]), isLo=v<0, zt=isLo?zLo:H, vs=isLo?-bh*0.24:bh*0.24, vf=isLo?-bh*0.49:-bh*0.08;
+   mesh.prism(xf,u-1.2,vf+0.04,u+1.2,vf+1.4,zt-4.8,zt-1.6,C_BLK,M_PLASTIC);
+   mesh.cyl(xf,u,vs,zt-0.5,zt+0.02,1.3,1.3,12,C_TIN,M_TIN);
+   mesh.prism(xf,u-0.9,vs-0.18,u+0.9,vs+0.18,zt-0.06,zt+0.04,C_BLK,M_PLASTIC);
+  }
+  return;
+ }
+ if(cls==='sma_edge'){
+  const H=Math.max(7.0,ht), rO=Math.min(bw*0.34,H*0.42), rI=rO*0.68, cz=H*0.50, vs=bh*0.08;
+  mesh.bevelBody(xf,bw*0.92,bh*0.40,0.05,H*0.86,C_BRASS,M_BRASS,0.18,0.16);
+  mesh.hcyl(xf,'v',vs-1.4,vs,0,cz,Math.min(bw*0.44,H*0.46),6,C_BRASS,M_BRASS);
+  mesh.hHollowTube(xf,'v',-bh*0.49,vs-1.4,0,cz,rO,rI,14,C_BRASS,M_BRASS);
+  mesh.hcyl(xf,'v',-bh*0.32,vs,0,cz,rI*0.92,12,C_PTFE,M_PLASTIC);
+  mesh.hcyl(xf,'v',-bh*0.45,vs,0,cz,rI*0.28,8,C_GOLD,M_GOLD);
+  return;
+ }
+ if(cls==='sma_vert'){
+  const H=Math.max(9.0,ht), zb=Math.min(2.0,H*0.22), rO=Math.min(bw,bh)*0.39, rI=rO*0.68;
+  mesh.bevelBody(xf,bw*0.92,bh*0.92,0.08,zb,C_BRASS,M_BRASS,0.18,0.14);
+  mesh.xyPrism(xf,ringPoly2D(0,0,Math.min(bw,bh)*0.45,6),zb,zb+1.4,C_BRASS,M_BRASS);
+  mesh.hollowRingZ(xf,ringPoly2D(0,0,rO,14),ringPoly2D(0,0,rI,14),zb+1.4,H,C_BRASS,M_BRASS);
+  mesh.cyl(xf,0,0,zb+1.4,H-0.55,rI*0.92,rI*0.92,14,C_PTFE,M_PLASTIC);
+  mesh.cyl(xf,0,0,zb+1.4,H-0.25,rI*0.26,rI*0.26,10,C_GOLD,M_GOLD);
+  return;
+ }
+ if(cls==='bnc_conn'){
+  const H=Math.max(12.0,ht), isV=/VERT/i.test((p.package?.kind||'')+p.mpn);
+  if(isV){
+   const zb=H*0.32, rB=Math.min(bw,bh)*0.38, rI=rB*0.68;
+   mesh.bevelBody(xf,bw*0.92,bh*0.92,0.10,zb,C_BLK,M_PLASTIC,0.22,0.18);
+   mesh.hollowRingZ(xf,ringPoly2D(0,0,rB,14),ringPoly2D(0,0,rI,14),zb,H,C_STEEL,M_STEEL);
+   mesh.cyl(xf,0,0,zb,H-0.5,rI*0.92,rI*0.92,12,C_PTFE,M_PLASTIC);
+   mesh.cyl(xf,0,0,zb,H-0.2,rI*0.25,rI*0.25,8,C_GOLD,M_GOLD);
+   mesh.hcyl(xf,'u',-rB-0.6,rB+0.6,0,H*0.76,0.52,8,C_TIN,M_TIN);
+  }else{
+   const cz=H*0.52, rO=Math.min(bw*0.36,H*0.42), rI=rO*0.70;
+   mesh.prism(xf,-bw*0.48,0,bw*0.48,bh*0.48,0.10,H*0.96,C_BLK,M_PLASTIC,0.16);
+   mesh.hHollowTube(xf,'v',-bh*0.49,0,0,cz,rO,rI,14,C_STEEL,M_STEEL);
+   mesh.hcyl(xf,'v',-bh*0.32,0,0,cz,rI*0.92,12,C_PTFE,M_PLASTIC);
+   mesh.hcyl(xf,'v',-bh*0.44,0,0,cz,rI*0.28,8,C_GOLD,M_GOLD);
+   mesh.hcyl(xf,'u',-rO-0.55,rO+0.55,-bh*0.29,cz,0.52,8,C_TIN,M_TIN);
+  }
+  return;
+ }
+ if(cls==='ipex_ufl'){
+  const H=Math.max(0.60,ht), zb=H*0.42, rO=Math.min(bw,bh)*0.35, rI=rO*0.68;
+  mesh.prism(xf,-bw*0.45,-bh*0.45,bw*0.45,bh*0.45,0.04,zb,C_IVR,M_PLASTIC);
+  mesh.hollowRingZ(xf,ringPoly2D(0,0,rO,14),ringPoly2D(0,0,rI,14),zb,H,C_GOLD,M_GOLD);
+  mesh.cyl(xf,0,0,zb,H-0.04,rO*0.22,rO*0.22,8,C_GOLD,M_GOLD);
+  return;
+ }
+ if(cls==='m12_conn'){
+  const H=Math.max(15.0,ht), rO=Math.min(bw,bh)*0.45, rB=rO*0.84, rI=rB*0.74;
+  mesh.xyPrism(xf,ringPoly2D(0,0,rO,6),0.15,H*0.26,C_STEEL,M_STEEL);
+  mesh.cyl(xf,0,0,H*0.26,H*0.62,rB,rB,18,C_STEEL,M_STEEL);
+  mesh.hollowRingZ(xf,ringPoly2D(0,0,rB,14),ringPoly2D(0,0,rI,14),H*0.62,H,C_STEEL,M_STEEL);
+  mesh.cyl(xf,0,0,H*0.62,H-2.2,rI*0.95,rI*0.95,14,C_BLK,M_PLASTIC);
+  for(const pin of pins.slice(0,-2)){const u=Math.max(-rI*0.55,Math.min(rI*0.55,mm(pin.raw[0]))),v=Math.max(-rI*0.55,Math.min(rI*0.55,mm(pin.raw[1])));mesh.cyl(xf,u,v,H-2.2,H-0.3,0.44,0.44,8,C_GOLD,M_GOLD)}
+  return;
+ }
+ if(cls==='db9_dsub'){
+  const H=Math.max(11.5,ht);
+  mesh.prism(xf,-bw*0.36,-bh*0.06,bw*0.36,bh*0.48,0.12,H*0.86,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.49,-bh*0.16,bw*0.49,-bh*0.04,0.12,H*0.96,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.32,-bh*0.49,bw*0.32,-bh*0.14,H*0.14,H*0.86,C_STEEL,M_STEEL,0.22);
+  mesh.prism(xf,-bw*0.26,-bh*0.46,bw*0.26,-bh*0.18,H*0.24,H*0.76,C_BLU,M_PLASTIC);
+  for(const s of [-1,1])mesh.hcyl(xf,'v',-bh*0.46,-bh*0.14,s*bw*0.40,H*0.50,1.8,6,C_TIN,M_TIN);
+  for(let j=0;j<5;j++)mesh.hcyl(xf,'v',-bh*0.44,-bh*0.24,(j-2)*2.4,H*0.60,0.36,8,C_GOLD,M_GOLD);
+  for(let j=0;j<4;j++)mesh.hcyl(xf,'v',-bh*0.44,-bh*0.24,(2*j-3)*1.2,H*0.38,0.36,8,C_GOLD,M_GOLD);
+  return;
+ }
+ if(cls==='dc_jack'){
+  const H=Math.max(8.0,ht), vf=-bh/2, vr=bh/2, vF=vf+Math.min(3.2,bh*0.26), rO=Math.min(bw*0.42,H*0.40,3.8), rI=Math.max(1.1,rO-0.85), cz=Math.min(H-rO-0.1,Math.max(rO+0.3,H*0.52));
+  mesh.prism(xf,-bw*0.48,vF,bw*0.48,vr,0.06,H,C_BLK,M_PLASTIC,0.14);
+  mesh.hHollowTube(xf,'v',vf,vF,0,cz,rO,rI,14,C_BLK,M_PLASTIC);
+  mesh.hcyl(xf,'v',vf+0.5,vF+0.2,0,cz,Math.min(1.0,rI*0.42),10,C_BRASS,M_BRASS);
+  return;
+ }
+ if(cls==='audio_jack'){
+  const H=Math.max(4.2,ht), vf=-bh/2, vr=bh/2, vC=vf+Math.min(2.4,bh*0.22), rO=Math.min(bw*0.46,H*0.46,2.75), rI=Math.max(1.4,rO-0.72), cz=Math.min(H-rO,Math.max(rO+0.1,H*0.52));
+  mesh.prism(xf,-bw*0.48,vC,bw*0.48,vr,0.05,H,C_BLK,M_PLASTIC,0.12);
+  mesh.hHollowTube(xf,'v',vf,vC,0,cz,rO,rI,14,C_STEEL,M_STEEL);
+  mesh.hHollowTube(xf,'v',vf,vf+0.35,0,cz,rO*1.02,rI,14,C_GOLD,M_GOLD);
+  return;
+ }
+ if(cls==='xt30_xt60'){
+  const H=Math.max(4.8,ht), cz=H*0.50, rP=Math.min(bw*0.14,H*0.24);
+  mesh.prism(xf,-bw*0.48,-bh*0.49,bw*0.48,bh*0.48,0.12,H*0.94,C_YEL,M_PLASTIC,0.22);
+  mesh.prism(xf,-bw*0.35,-bh*0.495,bw*0.35,bh*0.04,H*0.20,H*0.78,C_BLK,M_PLASTIC);
+  mesh.hcyl(xf,'v',-bh*0.38,bh*0.08,-bw*0.22,cz,rP,10,C_BRASS,M_BRASS);
+  mesh.hcyl(xf,'v',-bh*0.38,bh*0.08,bw*0.22,cz,rP,10,C_BRASS,M_BRASS);
+  return;
+ }
+ if(cls==='thermocouple_jack'){
+  const H=Math.max(7.5,ht), isK=/K/i.test((p.package?.kind||'')+' '+(p.mpn||''));
+  mesh.bevelBody(xf,bw*0.98,bh*0.98,0.12,H,isK?C_YEL:C_BLK,M_PLASTIC,0.22,0.20);
+  mesh.prism(xf,-4.6,-bh*0.495,-3.2,-bh*0.28,H*0.24,H*0.76,C_BRASS,M_BRASS);
+  mesh.prism(xf,3.2,-bh*0.495,4.6,-bh*0.28,H*0.24,H*0.76,C_BRASS,M_BRASS);
+  return;
+ }
+ if(cls==='spade_faston'){
+  const H=Math.max(9.5,ht);
+  mesh.prism(xf,-bw*0.44,-bh*0.32,bw*0.44,bh*0.32,0.05,1.8,C_TIN,M_TIN);
+  mesh.prism(xf,-3.15,-0.42,3.15,0.42,1.8,H,C_STEEL,M_STEEL,0.12);
+  mesh.hcyl(xf,'v',-0.45,0.45,0,H*0.66,0.75,10,C_BLK,M_PLASTIC);
+  return;
+ }
+
+ // --- Semiconductors / RF / Sensors (Explicit Per-Class) ---
+ if(cls==='emmc_bga'){
+  const H=Math.max(0.90,ht);
+  mesh.xyPrism(xf,chamferRect2D(-bw*0.49,-bh*0.49,bw*0.49,bh*0.49,0.45,'pin1'),0.18,0.42,tint([0.08,0.28,0.20]),M_SUB);
+  mesh.bevelBody(xf,bw*0.94,bh*0.94,0.42,H,C_IC,M_IC,0.18,0.16,null,C_IC_S);
+  pin1(-bw*0.35,bh*0.35,H,Math.min(0.42,Math.min(bw,bh)*0.05));
+  return;
+ }
+ if(cls==='ddr_fbga'){
+  const H=Math.max(0.95,ht);
+  mesh.prism(xf,-bw*0.45,-bh*0.44,-bw*0.10,bh*0.44,0,0.22,C_TIN,M_TIN);
+  mesh.prism(xf,bw*0.10,-bh*0.44,bw*0.45,bh*0.44,0,0.22,C_TIN,M_TIN);
+  mesh.prism(xf,-bw*0.49,-bh*0.49,bw*0.49,bh*0.49,0.22,0.44,tint([0.08,0.28,0.20]),M_SUB);
+  mesh.bevelBody(xf,bw*0.94,bh*0.94,0.44,H,C_IC,M_IC,0.18,0.16,null,C_IC_S);
+  pin1(-bw*0.35,bh*0.35,H,0.32);
+  return;
+ }
+ if(cls==='htssop_power'){
+  if(/MULTIWATT/i.test(p.package?.kind||'')||p.mpn==='L298N'){
+   const H=Math.max(15.0,ht), zl=Math.min(4.2,H*0.24);
+   mesh.prism(xf,-bw*0.49,bh*0.16,bw*0.49,bh*0.48,zl,H,C_STEEL,M_STEEL,0.14);
+   mesh.hcyl(xf,'v',bh*0.14,bh*0.49,0,H*0.85,1.7,10,C_BLK,M_PLASTIC);
+   mesh.bevelBody(xf,bw*0.96,bh*0.60,zl,H*0.72,C_IC,M_IC,0.24,0.26);
+   for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.30),v=clampV(mm(pin.raw[1]),0.30);mesh.prism(xfp,u-0.26,v-0.26,u+0.26,v+0.26,0,zl,C_TIN,M_TIN)}
+   return;
+  }
+  const H=Math.max(1.05,ht), cw=bw*0.66, ch=bh*0.90;
+  mesh.bevelBody(xf,cw,ch,0.08,H,C_IC,M_IC,0.16,0.16,null,C_IC_S);
+  mesh.prism(xf,-cw*0.30,-ch*0.30,cw*0.30,ch*0.30,H-0.04,H+0.02,C_STEEL,M_STEEL);
+  pin1(-cw*0.30,ch*0.34,H,0.25);
+  for(const pin of pins){const u=mm(pin.raw[0]),v=mm(pin.raw[1]);if(Math.abs(u)>cw*0.38)mesh.gullLead(xfp,Math.sign(u)*cw*0.48,v,H*0.48,u,v,0.26,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='sot_tab'){
+  const H=Math.max(1.2,ht), cw=bw*0.54, ch=bh*0.88;
+  mesh.bevelBody(xf,cw,ch,0.08,H,C_IC,M_IC,0.16,0.18,null,C_IC_S);
+  mesh.prism(xf,cw*0.44,-ch*0.34,bw*0.495,ch*0.34,0.0,Math.min(H*0.44,0.50),C_TIN,M_TIN);
+  for(const pin of pins){const u=mm(pin.raw[0]),v=mm(pin.raw[1]);if(u<0)mesh.gullLead(xfp,-cw*0.48,v,H*0.45,u,v,0.48,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='dfn_power'){
+  const H=Math.max(0.75,ht), cw=bw*0.86, ch=bh*0.90;
+  mesh.bevelBody(xf,cw,ch,0.04,H,C_IC,M_IC,0.12,0.12,null,C_IC_S);
+  mesh.prism(xf,cw*0.42,-ch*0.44,bw*0.495,ch*0.44,0.0,H*0.62,C_TIN,M_TIN);
+  mesh.prism(xf,-cw*0.24,-ch*0.30,cw*0.30,ch*0.30,H-0.04,H+0.015,C_COP,M_COP);
+  for(let k=0;k<4;k++){const vk=-ch*0.34+k*(ch*0.68/3);mesh.prism(xf,-bw*0.495,vk-ch*0.06,-cw*0.44,vk+ch*0.06,0,H*0.38,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='gan_lga'){
+  const H=Math.max(0.55,ht), zs=Math.min(0.18,H*0.30);
+  mesh.prism(xf,-bw*0.49,-bh*0.49,bw*0.49,bh*0.49,0.02,zs,tint([0.08,0.28,0.20]),M_SUB);
+  mesh.bevelBody(xf,bw*0.96,bh*0.96,zs,H-0.06,C_IC,M_IC,0.10,0.08);
+  mesh.prism(xf,-bw*0.36,-bh*0.36,bw*0.36,bh*0.36,H-0.06,H,C_COP,M_COP);
+  return;
+ }
+ if(cls==='toll_power'){
+  const H=Math.max(2.0,ht);
+  mesh.bevelBody(xf,bw*0.96,bh*0.78,0.06,H,C_IC,M_IC,0.24,0.26,null,C_IC_S);
+  mesh.prism(xf,-bw*0.46,bh*0.34,bw*0.46,bh*0.495,0,H*0.48,C_TIN,M_TIN);
+  mesh.prism(xf,-bw*0.36,bh*0.34,bw*0.36,bh*0.45,H*0.48,H*0.72,C_STEEL,M_STEEL);
+  for(let k=0;k<7;k++){const u=(k-3)*Math.min(1.2,bw*0.115);mesh.prism(xf,u-0.32,-bh*0.495,u+0.32,-bh*0.38,0,H*0.36,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='dip_ic'){
+  const H=Math.max(3.2,ht), cw=bw*0.72, ch=bh*0.94;
+  mesh.bevelBody(xf,cw,ch,0.52,H,C_IC,M_IC,0.24,0.28,null,C_IC_S);
+  mesh.cyl(xf,0,ch*0.44,H-0.12,H+0.02,Math.min(cw*0.18,1.05),Math.min(cw*0.18,1.05),12,C_BLK,M_PLASTIC);
+  for(const pin of pins){
+   const u=clampU(mm(pin.raw[0]),0.30),v=clampV(mm(pin.raw[1]),0.34),ui=Math.sign(u)*cw*0.46;
+   mesh.prism(xfp,Math.min(ui,u-0.2),v-0.32,Math.max(ui,u+0.2),v+0.32,1.15,H*0.55,C_TIN,M_TIN);
+   mesh.prism(xfp,u-0.20,v-0.22,u+0.20,v+0.22,0,1.25,C_TIN,M_TIN);
+  }
+  return;
+ }
+ if(cls==='opto_dip'){
+  const H=Math.max(2.0,ht), isW=/EL357|TLP281|LTV/i.test(p.mpn||''), cw=bw*0.62, ch=bh*0.90;
+  mesh.bevelBody(xf,cw,ch,0.14,H,isW?C_IVR:C_IC,isW?M_PLASTIC:M_IC,0.18,0.20);
+  pin1(-cw*0.26,ch*0.30,H,0.28,isW?C_BLK:C_MRK);
+  for(const pin of pins){const u=mm(pin.raw[0]),v=mm(pin.raw[1]);mesh.gullLead(xfp,Math.sign(u)*cw*0.48,v,H*0.46,u,v,0.40,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='opto_hv_wide'){
+  const H=Math.max(2.2,ht), isW=/MOC30|ACPL|HCPL|TLP|H11L|6N13/i.test(p.mpn||''), cw=bw*0.64, ch=bh*0.92, col=isW?C_IVR:C_IC;
+  mesh.prism(xf,-cw/2,-ch/2,-0.32,ch/2,0.18,H,col,M_PLASTIC,0.12);
+  mesh.prism(xf,0.32,-ch/2,cw/2,ch/2,0.18,H,col,M_PLASTIC,0.12);
+  mesh.prism(xf,-0.36,-ch*0.48,0.36,ch*0.48,0.18,H*0.78,col,M_PLASTIC);
+  for(const pin of pins){const u=mm(pin.raw[0]),v=mm(pin.raw[1]);mesh.gullLead(xfp,Math.sign(u)*cw*0.48,v,H*0.48,u,v,0.42,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='to252_to263'){
+  const H=Math.max(2.0,ht);
+  mesh.xyPrism(xf,chamferRect2D(bw*0.04,-bh*0.46,bw*0.495,bh*0.46,0.55,'pos_u'),0.02,Math.min(1.15,H*0.46),C_TIN,M_TIN);
+  mesh.bevelBody(xf,bw*0.56,bh*0.90,0.10,H,C_IC,M_IC,0.20,0.22,null,C_IC_S);
+  for(const pin of pins){const u=mm(pin.raw[0]),v=mm(pin.raw[1]);if(u<0)mesh.gullLead(xfp,-bw*0.23,v,Math.min(H*0.42,0.95),u,v,0.68,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='to263_7'){
+  const H=Math.max(4.0,ht);
+  mesh.xyPrism(xf,chamferRect2D(bw*0.04,-bh*0.48,bw*0.495,bh*0.48,0.65,'pos_u'),0.02,1.30,C_TIN,M_TIN);
+  mesh.bevelBody(xf,bw*0.56,bh*0.92,0.14,H,C_IC,M_IC,0.26,0.32,null,C_IC_S);
+  for(const pin of pins){const u=mm(pin.raw[0]),v=mm(pin.raw[1]);if(u<0)mesh.gullLead(xfp,-bw*0.23,v,1.15,u,v,0.48,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='to220'){
+  const H=Math.max(14.0,ht), zl=Math.min(4.2,H*0.22), zb=Math.min(H*0.68,zl+9.2);
+  mesh.prism(xf,-bw*0.48,bh*0.12,bw*0.48,bh*0.47,zl,H,C_STEEL,M_STEEL,0.12);
+  mesh.hcyl(xf,'v',bh*0.10,bh*0.48,0,zb+(H-zb)*0.54,Math.min(1.8,bw*0.18),12,C_BLK,M_PLASTIC);
+  mesh.bevelBody(xf,bw*0.96,bh*0.60,zl,zb,C_IC,M_IC,0.22,0.26);
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.56);mesh.prism(xfp,u-0.50,-0.34,u+0.50,0.34,zl*0.52,zl+0.1,C_TIN,M_TIN);mesh.prism(xfp,u-0.32,-0.28,u+0.32,0.28,0,zl*0.55,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='to247'){
+  const H=Math.max(18.0,ht), zl=Math.min(4.8,H*0.22);
+  mesh.prism(xf,-bw*0.44,bh*0.20,bw*0.44,bh*0.48,zl+0.8,H-0.3,C_COP,M_COP);
+  mesh.prism(xf,-bw*0.48,-bh*0.48,bw*0.48,bh*0.22,zl,H,C_IC,M_IC,0.22);
+  mesh.hcyl(xf,'v',-bh*0.49,bh*0.49,0,H*0.78,Math.min(2.0,bw*0.14),12,C_STEEL,M_STEEL);
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.70);mesh.prism(xfp,u-0.65,-0.45,u+0.65,0.45,zl*0.5,zl+0.1,C_TIN,M_TIN);mesh.prism(xfp,u-0.42,-0.36,u+0.42,0.36,0,zl*0.55,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='to92'){
+  const H=Math.max(4.5,ht), zl=Math.min(1.8,H*0.34), r=Math.min(bw,bh)*0.46;
+  mesh.xyPrism(xf,dShape2D(0,0,r,'-v',0.58,12),zl,H,C_IC,M_IC);
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.22),v=clampV(mm(pin.raw[1]),0.22);mesh.cyl(xfp,u,v,0,zl+0.08,0.20,0.20,8,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='bridge_rect'){
+  const H=Math.max(1.4,ht), isKBP=/KBP/i.test(p.package?.kind||'')||/^KBP/i.test(p.mpn||'');
+  if(isKBP){
+   const zl=Math.min(3.0,H*0.26);
+   mesh.bevelBody(xf,bw*0.96,bh*0.84,zl,H,C_IC,M_IC,0.22,0.22);
+   mesh.prism(xf,-bw*0.42,-bh*0.43,-bw*0.28,bh*0.43,zl+0.8,H-0.6,C_TIN,M_STEEL);
+   for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.38);mesh.prism(xfp,u-0.36,-0.36,u+0.36,0.36,0,zl+0.1,C_TIN,M_TIN)}
+  }else{
+   const cw=bw*0.88, ch=bh*0.64;
+   mesh.bevelBody(xf,cw,ch,0.10,H,C_IC,M_IC,0.18,0.20);
+   mesh.prism(xf,-cw*0.40,-ch*0.40,-cw*0.24,ch*0.40,H-0.03,H+0.02,C_TIN,M_STEEL);
+   for(const pin of pins){const u=mm(pin.raw[0]),v=mm(pin.raw[1]);mesh.gullLead(xfp,u,Math.sign(v)*ch*0.48,H*0.46,u,v,0.58,C_TIN,M_TIN)}
+  }
+  return;
+ }
+ if(cls==='sip_module'){
+  const H=Math.max(8.0,ht);
+  mesh.bevelBody(xf,bw*0.97,bh*0.92,0.45,H,C_BLK,M_PLASTIC,0.22,0.22);
+  pin1(-bw*0.36,0,H,0.45);
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.28),v=clampV(mm(pin.raw[1]),0.28);mesh.prism(xfp,u-0.24,v-0.24,u+0.24,v+0.24,0,0.55,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='wifi_module'){
+  const H=Math.max(2.2,ht), pcbH=Math.min(0.85,H*0.28), antL=bh>=16?Math.min(bh*0.26,6.2):0;
+  mesh.prism(xf,-bw*0.495,-bh*0.495,bw*0.495,bh*0.495,0.04,pcbH,C_RFG,M_SUB);
+  const cv1=Math.max(-bh*0.46+2,bh*0.46-antL);
+  mesh.prism(xf,-bw*0.43,-bh*0.46,bw*0.43,cv1,pcbH,H-0.14,C_STEEL,M_STEEL,0.22);
+  mesh.prism(xf,-bw*0.36,-bh*0.46+0.7,bw*0.36,cv1-0.7,H-0.14,H,C_TIN,M_STEEL);
+  if(antL>=1.5){
+   const ay0=cv1+0.45, ay1=bh*0.475;
+   mesh.prism(xf,-bw*0.46,ay0,bw*0.46,ay1,pcbH,pcbH+0.05,C_BLK,M_PLASTIC);
+   for(let k=0;k<5;k++){const axk=-bw*0.36+k*(bw*0.72/4);mesh.prism(xf,axk-0.24,ay0+0.25,axk+0.24,ay1-0.25,pcbH+0.05,pcbH+0.10,C_GOLD,M_GOLD)}
+  }
+  return;
+ }
+ if(cls==='lora_gnss_mod'){
+  const H=Math.max(2.2,ht), zp=Math.min(0.80,H*0.30);
+  mesh.prism(xf,-bw*0.495,-bh*0.495,bw*0.495,bh*0.495,0.04,zp,C_RFG,M_SUB);
+  mesh.bevelBody(xf,bw*0.86,bh*0.88,zp,H,C_STEEL,M_STEEL,0.22,0.18);
+  pin1(-bw*0.33,bh*0.33,H,0.40,C_IC);
+  return;
+ }
+ if(cls==='lga_sensor'){
+  const H=Math.max(0.70,ht), isM=/BM[EP]280|BMP390|MS5611|SCD41/i.test(p.mpn||'');
+  mesh.prism(xf,-bw*0.485,-bh*0.485,bw*0.485,bh*0.485,0.04,H*0.34,tint([0.08,0.28,0.20]),M_SUB);
+  mesh.bevelBody(xf,bw*0.92,bh*0.92,H*0.34,H,isM?C_STEEL:C_IC,isM?M_STEEL:M_IC,0.12,0.10);
+  mesh.cyl(xf,isM?bw*0.16:0,isM?bh*0.16:0,H-0.05,H+0.02,Math.min(bw,bh)*0.12,Math.min(bw,bh)*0.12,12,isM?C_BLK:C_TIN,M_PLASTIC);
+  return;
+ }
+ if(cls==='mems_mic'){
+  const H=Math.max(0.85,ht), rP=Math.max(0.16,Math.min(bw,bh)*0.15);
+  mesh.prism(xf,-bw*0.485,-bh*0.485,bw*0.485,bh*0.485,0.04,H*0.28,tint([0.08,0.28,0.20]),M_SUB);
+  mesh.bevelBody(xf,bw*0.92,bh*0.92,H*0.28,H,C_BRASS,M_BRASS,0.12,0.10);
+  mesh.cyl(xf,-bw*0.20,0,H-0.04,H+0.015,rP*1.25,rP*1.25,12,C_GOLD,M_GOLD);
+  mesh.cyl(xf,-bw*0.20,0,H-0.06,H+0.025,rP,rP,12,C_BLK,M_PLASTIC);
+  return;
+ }
+ if(cls==='tof_optical'){
+  const H=Math.max(0.65,ht), rL=Math.max(0.16,Math.min(bw*0.16,bh*0.30));
+  mesh.prism(xf,-bw*0.485,-bh*0.485,bw*0.485,bh*0.485,0.04,H*0.26,tint([0.08,0.28,0.20]),M_SUB);
+  mesh.bevelBody(xf,bw*0.96,bh*0.96,H*0.26,H-0.04,C_BLK,M_PLASTIC,0.10,0.08);
+  for(const cu of [-bw*0.22,bw*0.22]){
+   mesh.cyl(xf,cu,0,H-0.06,H,rL*1.15,rL*1.15,12,C_BRASS,M_BRASS);
+   mesh.cyl(xf,cu,0,H-0.05,H+0.02,rL*0.90,rL*0.90,12,C_OPT,M_GLASS);
+  }
+  return;
+ }
+
+ // --- Passives / Magnetics / Protection / Heatsink (Explicit Per-Class) ---
+ if(cls==='shunt_res'){
+  const along=bw>=bh, L=Math.max(bw,bh)*0.94, W=Math.min(bw,bh)*0.90, H=Math.max(0.58,ht), w0=along?L:W, h0=along?W:L;
+  mesh.bevelBody(xf,along?w0*0.56:w0*0.96,along?h0*0.96:h0*0.56,0.06,H,C_IC,M_IC,0.10,0.08);
+  if(along){mesh.prism(xf,-w0*0.50,-h0*0.49,-w0*0.25,h0*0.49,0,H+0.04,C_TIN,M_TIN);mesh.prism(xf,w0*0.25,-h0*0.49,w0*0.50,h0*0.49,0,H+0.04,C_TIN,M_TIN)}
+  else{mesh.prism(xf,-w0*0.49,-h0*0.50,w0*0.49,-h0*0.25,0,H+0.04,C_TIN,M_TIN);mesh.prism(xf,-w0*0.49,h0*0.25,w0*0.49,h0*0.50,0,H+0.04,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='ferrite_bead'){
+  const along=bw>=bh, L=Math.max(bw,bh)*0.80, W=Math.min(bw,bh)*0.76, H=Math.max(0.52,ht), w0=along?L:W, h0=along?W:L;
+  mesh.bevelBody(xf,along?w0*0.60:w0*0.92,along?h0*0.92:h0*0.60,0.04,H,C_FER,M_FERRITE,0.06,0.06);
+  if(along){mesh.prism(xf,-w0*0.50,-h0*0.49,-w0*0.28,h0*0.49,0,H+0.02,C_TIN,M_TIN);mesh.prism(xf,w0*0.28,-h0*0.49,w0*0.50,h0*0.49,0,H+0.02,C_TIN,M_TIN)}
+  else{mesh.prism(xf,-w0*0.49,-h0*0.50,w0*0.49,-h0*0.28,0,H+0.02,C_TIN,M_TIN);mesh.prism(xf,-w0*0.49,h0*0.28,w0*0.49,h0*0.50,0,H+0.02,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='fuse_smd'){
+  const along=bw>=bh, L=Math.max(bw,bh)*0.86, W=Math.min(bw,bh)*0.82, H=Math.max(0.70,ht), w0=along?L:W, h0=along?W:L;
+  const isF=/FAST/i.test(p.package?.kind||'')||/^0466/.test(p.mpn||'');
+  mesh.bevelBody(xf,along?w0*0.62:w0*0.92,along?h0*0.92:h0*0.62,0.04,H,isF?C_IVR:tint([0.10,0.42,0.24]),M_PLASTIC,0.08,0.06);
+  if(along){mesh.prism(xf,-w0*0.50,-h0*0.49,-w0*0.30,h0*0.49,0,H+0.02,C_TIN,M_TIN);mesh.prism(xf,w0*0.30,-h0*0.49,w0*0.50,h0*0.49,0,H+0.02,C_TIN,M_TIN)}
+  else{mesh.prism(xf,-w0*0.49,-h0*0.50,w0*0.49,-h0*0.30,0,H+0.02,C_TIN,M_TIN);mesh.prism(xf,-w0*0.49,h0*0.30,w0*0.49,h0*0.50,0,H+0.02,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='diode_smd'){
+  const along=bw>=bh, L=Math.max(bw,bh)*0.90, W=Math.min(bw,bh)*0.84, H=Math.max(0.60,ht), w0=along?L:W, h0=along?W:L;
+  mesh.bevelBody(xf,along?w0*0.76:w0*0.90,along?h0*0.90:h0*0.76,0.08,H,C_BLK,M_PLASTIC,0.12,0.12);
+  if(along){
+   mesh.prism(xf,-w0*0.32,-h0*0.42,-w0*0.16,h0*0.42,H-0.03,H+0.02,C_TIN,M_STEEL);
+   mesh.gullLead(xf,-w0*0.37,0,H*0.46,-w0*0.47,0,h0*0.50,C_TIN,M_TIN);
+   mesh.gullLead(xf,w0*0.37,0,H*0.46,w0*0.47,0,h0*0.50,C_TIN,M_TIN);
+  }else{
+   mesh.prism(xf,-w0*0.42,-h0*0.32,w0*0.42,-h0*0.16,H-0.03,H+0.02,C_TIN,M_STEEL);
+   mesh.gullLead(xf,0,-h0*0.37,H*0.46,0,-h0*0.47,w0*0.50,C_TIN,M_TIN);
+   mesh.gullLead(xf,0,h0*0.37,H*0.46,0,h0*0.47,w0*0.50,C_TIN,M_TIN);
+  }
+  return;
+ }
+ if(cls==='tvs_do218ab'){
+  const H=Math.max(4.2,ht);
+  mesh.xyPrism(xf,chamferRect2D(-bw*0.20,-bh*0.48,bw*0.495,bh*0.48,0.90,'pos_u'),0.02,1.35,C_TIN,M_TIN);
+  mesh.bevelBody(xf,bw*0.58,bh*0.84,1.35,H-0.48,C_IC,M_IC,0.26,0.26);
+  mesh.prism(xf,-bw*0.42,-bh*0.16,bw*0.24,bh*0.16,H-0.48,H,C_TIN,M_TIN);
+  mesh.prism(xf,-bw*0.495,-bh*0.16,-bw*0.34,bh*0.16,0.02,H-0.42,C_TIN,M_TIN);
+  return;
+ }
+ if(cls==='ecap_smd'){
+  const H=Math.max(4.5,ht), r=Math.min(bw,bh)*0.465, zb=Math.min(0.85,H*0.16), zn=Math.min(zb+0.55,H*0.28);
+  mesh.xyPrism(xf,chamferRect2D(-bw*0.485,-bh*0.485,bw*0.485,bh*0.485,Math.min(bw,bh)*0.20,'neg_u'),0.04,zb,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.49,-bh*0.14,-bw*0.28,bh*0.14,0,0.22,C_TIN,M_TIN);
+  mesh.prism(xf,bw*0.28,-bh*0.14,bw*0.49,bh*0.14,0,0.22,C_TIN,M_TIN);
+  mesh.cyl(xf,0,0,zb,zn,r*0.94,r*0.94,20,C_STEEL,M_STEEL);
+  mesh.cyl(xf,0,0,zn,H-0.12,r,r,22,tint([0.84,0.87,0.90]),M_STEEL);
+  mesh.cyl(xf,0,0,H-0.12,H,r*0.93,r*0.93,20,C_TIN,M_STEEL);
+  mesh.xyPrism(xf,dShape2D(0,0,r*0.88,'+u',0.18,12),H-0.03,H+0.02,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-r*0.08,-0.09,r*0.62,0.09,H-0.03,H+0.02,C_IC,M_IC);
+  mesh.prism(xf,r*0.24,-r*0.42,r*0.38,r*0.42,H-0.03,H+0.02,C_IC,M_IC);
+  return;
+ }
+ if(cls==='ecap_tht'){
+  const H=Math.max(8.5,ht), r=Math.min(bw,bh)*0.48;
+  mesh.cyl(xf,0,0,0.25,H-0.40,r,r,22,C_NAV,M_PLASTIC);
+  mesh.cyl(xf,0,0,H-0.40,H,r*0.86,r*0.86,20,C_TIN,M_STEEL);
+  mesh.prism(xf,-r*0.58,-0.12,r*0.58,0.12,H-0.04,H+0.02,C_IC,M_IC);
+  mesh.prism(xf,-0.12,-r*0.58,0.12,r*0.58,H-0.04,H+0.02,C_IC,M_IC);
+  mesh.prism(xf,r*0.76,-r*0.24,r*0.99,r*0.24,0.45,H-0.55,C_IVR,M_PLASTIC);
+  return;
+ }
+ if(cls==='supercap'){
+  const H=Math.max(4.8,ht), r=Math.min(bw,bh)*0.475;
+  mesh.cyl(xf,0,0,0.35,H-0.45,r,r,22,C_NAV,M_PLASTIC);
+  mesh.cyl(xf,0,0,H-0.45,H-0.20,r*0.94,r*0.94,20,C_NAV,M_PLASTIC);
+  mesh.cyl(xf,0,0,H-0.20,H,r*0.88,r*0.88,20,C_STEEL,M_STEEL);
+  mesh.prism(xf,r*0.78,-r*0.24,r*0.99,r*0.24,0.50,H-0.55,C_IVR,M_PLASTIC);
+  return;
+ }
+ if(cls==='tantalum'){
+  const along=bw>=bh, L=Math.max(bw,bh)*0.90, W=Math.min(bw,bh)*0.86, H=Math.max(1.15,ht), w0=along?L:W, h0=along?W:L;
+  mesh.bevelBody(xf,w0*0.88,h0*0.92,0.14,H,C_TANT,M_PLASTIC,0.18,0.20);
+  if(along){
+   mesh.prism(xf,-w0*0.38,-h0*0.42,-w0*0.16,h0*0.42,H-0.03,H+0.02,tint([0.36,0.20,0.08]),M_PLASTIC);
+   mesh.prism(xf,-w0*0.50,-h0*0.36,-w0*0.40,h0*0.36,0,H*0.58,C_TIN,M_TIN);
+   mesh.prism(xf,w0*0.40,-h0*0.36,w0*0.50,h0*0.36,0,H*0.58,C_TIN,M_TIN);
+  }else{
+   mesh.prism(xf,-w0*0.42,-h0*0.38,w0*0.42,-h0*0.16,H-0.03,H+0.02,tint([0.36,0.20,0.08]),M_PLASTIC);
+   mesh.prism(xf,-w0*0.36,-h0*0.50,w0*0.36,-h0*0.40,0,H*0.58,C_TIN,M_TIN);
+   mesh.prism(xf,-w0*0.36,h0*0.40,w0*0.36,h0*0.50,0,H*0.58,C_TIN,M_TIN);
+  }
+  return;
+ }
+ if(cls==='cmc_choke'){
+  const H=Math.max(1.1,ht);
+  mesh.bevelBody(xf,bw*0.92,bh*0.92,0.12,H*0.34,C_FER,M_FERRITE,0.12,0.08);
+  mesh.prism(xf,-bw*0.36,-bh*0.38,bw*0.36,bh*0.38,H*0.34,H*0.72,C_COP,M_COP);
+  mesh.bevelBody(xf,bw*0.92,bh*0.92,H*0.72,H,C_FER,M_FERRITE,0.12,0.08);
+  for(const sx of [-1,1])for(const sy of [-1,1])mesh.prism(xf,sx*bw*0.34-bw*0.14,sy*bh*0.34-bh*0.14,sx*bw*0.34+bw*0.14,sy*bh*0.34+bh*0.14,0,0.36,C_TIN,M_TIN);
+  return;
+ }
+ if(cls==='cmc_tht'){
+  const H=Math.max(14.0,ht), rO=Math.min(bw*0.44,(H-2.4)*0.48), rI=rO*0.48, cz=2.2+rO;
+  mesh.bevelBody(xf,bw*0.94,bh*0.94,0.15,2.2,C_BLK,M_PLASTIC,0.22,0.18);
+  mesh.hHollowTube(xf,'v',-bh*0.32,bh*0.32,0,cz,rO,rI,14,C_FER,M_FERRITE);
+  mesh.hHollowTube(xf,'v',-bh*0.44,-bh*0.32,0,cz,rO*1.03,rI*0.92,14,C_COP,M_COP);
+  mesh.hHollowTube(xf,'v',bh*0.32,bh*0.44,0,cz,rO*1.03,rI*0.92,14,C_COP,M_COP);
+  mesh.prism(xf,-0.55,-bh*0.46,0.55,bh*0.46,2.2,Math.min(H,cz+rO*0.85),C_BLK,M_PLASTIC);
+  return;
+ }
+ if(cls==='toroid_ind'){
+  const H=Math.max(10.0,ht), rO=Math.min(bw*0.46,(H-0.8)*0.48), rI=rO*0.46, cz=0.6+rO;
+  mesh.hHollowTube(xf,'v',-bh*0.34,bh*0.34,0,cz,rO,rI,14,C_FER,M_FERRITE);
+  mesh.hHollowTube(xf,'v',-bh*0.46,-bh*0.34,0,cz,rO*1.03,rI*0.93,14,C_COP,M_COP);
+  mesh.hHollowTube(xf,'v',bh*0.34,bh*0.46,0,cz,rO*1.03,rI*0.93,14,C_COP,M_COP);
+  return;
+ }
+ if(cls==='radial_ind'){
+  const H=Math.max(7.0,ht), r=Math.min(bw,bh)*0.47;
+  mesh.cyl(xf,0,0,0.35,1.15,r,r,18,C_FER,M_FERRITE);
+  mesh.cyl(xf,0,0,1.15,H-0.65,r*0.96,r*0.96,18,C_BLK,M_PLASTIC);
+  mesh.cyl(xf,0,0,H-0.65,H,r*0.88,r*0.88,18,C_FER,M_FERRITE);
+  return;
+ }
+ if(cls==='poe_xfmr'){
+  const H=Math.max(6.0,ht);
+  mesh.bevelBody(xf,bw*0.76,bh*0.88,0.45,H*0.86,C_YEL,M_PLASTIC,0.18,0.16);
+  mesh.prism(xf,-bw*0.44,-bh*0.34,bw*0.44,bh*0.34,0.18,H*0.28,C_FER,M_FERRITE);
+  mesh.bevelBody(xf,bw*0.88,bh*0.68,H*0.72,H,C_FER,M_FERRITE,0.18,0.14);
+  mesh.prism(xf,-bw*0.22,-bh*0.47,bw*0.22,bh*0.47,H*0.24,H*0.76,C_FER,M_FERRITE);
+  return;
+ }
+ if(cls==='crystal_cyl'){
+  const H=Math.max(1.3,ht), isHC=/HC49/i.test((p.mpn||'')+(p.package?.kind||''));
+  if(isHC){
+   mesh.prism(xf,-bw*0.48,-bh*0.44,bw*0.48,bh*0.44,0.04,0.55,C_BLK,M_PLASTIC);
+   mesh.xyPrism(xf,chamferRect2D(-bw*0.47,-bh*0.42,bw*0.47,bh*0.42,Math.min(bh*0.36,1.4),'all'),0.55,0.95,C_STEEL,M_STEEL);
+   mesh.xyPrism(xf,chamferRect2D(-bw*0.43,-bh*0.36,bw*0.43,bh*0.36,Math.min(bh*0.32,1.2),'all'),0.95,H,tint([0.84,0.87,0.90]),M_STEEL);
+  }else if(bw>=bh){
+   const r=Math.min(bh*0.46,(H-0.08)*0.48), cz=0.08+r;
+   mesh.hcyl(xf,'u',-bw*0.46,-bw*0.28,0,cz,r*0.92,14,C_BLK,M_PLASTIC);
+   mesh.hcyl(xf,'u',-bw*0.28,bw*0.48,0,cz,r,14,tint([0.84,0.87,0.90]),M_STEEL);
+  }else{
+   mesh.cyl(xf,0,0,0.20,H,Math.min(bw,bh)*0.45,Math.min(bw,bh)*0.45,16,C_STEEL,M_STEEL);
+  }
+  return;
+ }
+ if(cls==='balun_filter'){
+  const H=Math.max(0.55,ht);
+  mesh.bevelBody(xf,bw*0.92,bh*0.84,0.04,H,tint([0.24,0.44,0.68]),M_CER,0.08,0.06);
+  pin1(-bw*0.30,bh*0.22,H,Math.min(bw,bh)*0.09,C_IVR);
+  for(const k of [-1,0,1]){const ux=k*bw*0.28;mesh.prism(xf,ux-bw*0.09,bh*0.36,ux+bw*0.09,bh*0.495,0,H*0.56,C_TIN,M_TIN);mesh.prism(xf,ux-bw*0.09,-bh*0.495,ux+bw*0.09,-bh*0.36,0,H*0.56,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='film_cap_box'){
+  const H=Math.max(9.5,ht);
+  mesh.bevelBody(xf,bw*0.98,bh*0.96,0.50,H,C_YEL,M_PLASTIC,0.28,0.24);
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.38);mesh.cyl(xfp,u,0,0,0.6,0.34,0.34,8,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='ceramic_disc_ycap'){
+  const H=Math.max(9.5,ht), rD=Math.min(bw*0.47,(H-2.2)*0.48), cz=2.0+rD;
+  mesh.hcyl(xf,'v',-bh*0.38,bh*0.38,0,cz,rD,16,tint([0.10,0.34,0.76]),M_CER);
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.34);mesh.cyl(xfp,u,0,0,2.5,0.30,0.30,8,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='varistor_ntc'){
+  const H=Math.max(8.0,ht), isM=/MOV/i.test(p.package?.kind||'')||p.package?.parameters?.type==='mov_varistor', rD=Math.min(bw*0.47,(H-1.8)*0.48), cz=1.6+rD;
+  mesh.hcyl(xf,'v',-bh*0.38,bh*0.38,0,cz,rD,16,isM?tint([0.10,0.34,0.76]):C_BLK,M_CER);
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.36);mesh.cyl(xfp,u,0,0,2.2,0.32,0.32,8,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='fuse_holder'){
+  const H=Math.max(8.5,ht), isEnc=/HOLDER/i.test(p.package?.kind||'')||/BLX/i.test(p.mpn||'');
+  if(isEnc){
+   mesh.bevelBody(xf,bw*0.98,bh*0.96,0.10,H*0.84,C_BLK,M_PLASTIC,0.24,0.20);
+   mesh.bevelBody(xf,bw*0.92,bh*0.88,H*0.84,H,C_IC,M_IC,0.20,0.16);
+  }else{
+   const rT=Math.min(bh*0.34,(H-1.6)*0.46,2.65), cz=Math.max(rT+1.1,H*0.52);
+   mesh.prism(xf,-bw*0.48,-bh*0.44,-bw*0.30,bh*0.44,0.05,cz+rT*0.7,C_TIN,M_TIN);
+   mesh.prism(xf,bw*0.30,-bh*0.44,bw*0.48,bh*0.44,0.05,cz+rT*0.7,C_TIN,M_TIN);
+   mesh.hcyl(xf,'u',-bw*0.40,-bw*0.24,0,cz,rT,14,C_STEEL,M_STEEL);
+   mesh.hcyl(xf,'u',bw*0.24,bw*0.40,0,cz,rT,14,C_STEEL,M_STEEL);
+   mesh.hcyl(xf,'u',-bw*0.24,bw*0.24,0,cz,rT*0.92,14,tint([0.86,0.92,0.95]),M_GLASS);
+  }
+  return;
+ }
+ if(cls==='gdt_surge'){
+  const H=Math.max(4.8,ht), r=Math.min(bh*0.46,(H-0.12)*0.48), cz=0.08+r;
+  mesh.hcyl(xf,'u',-bw*0.34,bw*0.34,0,cz,r*0.94,16,C_IVR,M_CER);
+  mesh.hcyl(xf,'u',-bw*0.495,-bw*0.28,0,cz,r,16,C_STEEL,M_STEEL);
+  mesh.hcyl(xf,'u',bw*0.28,bw*0.495,0,cz,r,16,C_STEEL,M_STEEL);
+  if(pins.length>=3)mesh.hcyl(xf,'u',-bw*0.08,bw*0.08,0,cz,r*1.02,16,C_STEEL,M_STEEL);
+  return;
+ }
+ if(cls==='heatsink_to220'){
+  const H=Math.max(20.0,ht), cA=tint([0.14,0.16,0.19]);
+  mesh.prism(xf,-bw*0.49,bh*0.26,bw*0.49,bh*0.49,0.60,H,cA,M_ALU);
+  for(let k=0;k<6;k++){const fu=-bw*0.44+k*(bw*0.88/5), vf=(k===0||k===5)?-bh*0.49:-bh*0.36;mesh.prism(xf,fu-0.6,vf,fu+0.6,bh*0.28,0.60,H,cA,M_ALU)}
+  return;
+ }
+
+ // --- HMI / Switches / LEDs / Displays / Audio / Relays / Batteries / Antennas / Mechanical (Explicit Per-Class) ---
+ if(cls==='dip_switch'){
+  const H=Math.max(3.2,ht), cw=bw*0.80, ch=bh*0.94, zt=H*0.82, nP=Math.max(2,Math.floor(pins.length/2)), pt=Math.min(2.54,(ch-1.4)/nP);
+  mesh.bevelBody(xf,cw,ch,0.08,zt,C_RED,M_PLASTIC,0.18,0.16);
+  for(let k=0;k<nP;k++){const vy=(nP-1-2*k)*pt/2;mesh.prism(xf,-cw*0.32,vy-0.55,cw*0.32,vy+0.55,zt-0.04,zt+0.06,C_BLK,M_PLASTIC);mesh.prism(xf,-cw*0.28,vy-0.40,-cw*0.02,vy+0.40,zt,H,C_IVR,M_PLASTIC)}
+  return;
+ }
+ if(cls==='slide_switch'){
+  const H=Math.max(1.6,ht), zs=H*0.72;
+  mesh.prism(xf,-bw*0.46,-bh*0.20,bw*0.46,bh*0.46,0.05,zs*0.50,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.48,-bh*0.20,bw*0.48,bh*0.48,zs*0.50,zs,C_STEEL,M_STEEL,0.08);
+  mesh.prism(xf,-bw*0.16,-bh*0.49,bw*0.10,-bh*0.18,0.18,H,C_BLK,M_PLASTIC,0.06);
+  return;
+ }
+ if(cls==='toggle_sw'){
+  const H=Math.max(11.0,ht), zb=H*0.38, zbu=zb+H*0.24, rB=Math.min(bw,bh)*0.35;
+  mesh.bevelBody(xf,bw*0.96,bh*0.92,0.20,zb-0.5,C_BLU,M_PLASTIC,0.20,0.18);
+  mesh.prism(xf,-bw*0.48,-bh*0.46,bw*0.48,bh*0.46,zb-0.5,zb,C_STEEL,M_STEEL);
+  mesh.xyPrism(xf,ringPoly2D(0,0,Math.min(bw,bh)*0.44,6),zb,zb+1.35,C_STEEL,M_STEEL);
+  mesh.cyl(xf,0,0,zb+1.35,zbu,rB,rB,14,C_TIN,M_STEEL);
+  mesh.domedCyl(xf,0,0,zbu,H,rB*0.48,rB*0.45,12,C_STEEL,M_STEEL);
+  return;
+ }
+ if(cls==='rocker_sw'){
+  const H=Math.max(9.0,ht), zb=H*0.72;
+  mesh.bevelBody(xf,bw*0.98,bh*0.98,0.15,zb,C_BLK,M_PLASTIC,0.22,0.20);
+  mesh.prism(xf,-bw*0.38,-bh*0.36,bw*0.38,bh*0.36,zb,H,C_RED,M_PLASTIC,0.12);
+  mesh.prism(xf,bw*0.18,-bh*0.14,bw*0.24,bh*0.14,H-0.25,H+0.02,C_IVR,M_PLASTIC);
+  return;
+ }
+ if(cls==='rotary_enc'){
+  const H=Math.max(14.0,ht), zb=Math.min(6.5,H*0.34), zbu=zb+Math.min(4.8,H*0.26), rB=Math.min(bw,bh)*0.27;
+  mesh.prism(xf,-bw*0.46,-bh*0.38,bw*0.46,bh*0.38,0.08,zb*0.50,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.48,-bh*0.40,bw*0.48,bh*0.40,zb*0.50,zb,C_STEEL,M_STEEL,0.14);
+  mesh.xyPrism(xf,ringPoly2D(0,0,rB*1.48,6),zb,zb+1.8,C_STEEL,M_STEEL);
+  mesh.cyl(xf,0,0,zb+1.8,zbu,rB,rB,14,C_TIN,M_STEEL);
+  mesh.cyl(xf,0,0,zbu,zbu+(H-zbu)*0.32,rB*0.76,rB*0.76,14,C_STEEL,M_STEEL);
+  mesh.xyPrism(xf,dShape2D(0,0,rB*0.76,'-v',0.58,12),zbu+(H-zbu)*0.32,H,tint([0.84,0.87,0.90]),M_STEEL);
+  return;
+ }
+ if(cls==='pot_trim'){
+  const H=Math.max(4.5,ht), rS=Math.min(bw*0.18,bh*0.34,1.4), cu=bw>bh*1.2?-bw*0.28:0;
+  mesh.bevelBody(xf,bw*0.96,bh*0.92,0.15,H-0.42,C_BLU,M_PLASTIC,0.18,0.16);
+  mesh.cyl(xf,cu,0,H-0.42,H,rS,rS,14,C_BRASS,M_BRASS);
+  mesh.prism(xf,cu-rS*0.74,-0.18,cu+rS*0.74,0.18,H-0.08,H+0.02,C_BLK,M_PLASTIC);
+  return;
+ }
+ if(cls==='led_rgb'){
+  const H=Math.max(0.85,ht), rC=Math.min(bw,bh)*0.36;
+  mesh.xyPrism(xf,chamferRect2D(-bw*0.48,-bh*0.48,bw*0.48,bh*0.48,Math.min(bw,bh)*0.14,'pin1'),0.04,H-0.06,C_IVR,M_PLASTIC);
+  mesh.hollowRingZ(xf,ringPoly2D(0,0,rC*1.12,12),ringPoly2D(0,0,rC*0.86,12),H-0.08,H,C_IVR,M_PLASTIC);
+  mesh.cyl(xf,0,0,H-0.14,H-0.04,rC*0.86,rC*0.86,14,C_GOLD,M_GOLD);
+  mesh.cyl(xf,-rC*0.28,rC*0.20,H-0.05,H+0.02,rC*0.18,rC*0.18,8,tint([0.92,0.12,0.12]),[0.18,0.05,0.55]);
+  mesh.cyl(xf,0,-rC*0.24,H-0.05,H+0.02,rC*0.18,rC*0.18,8,tint([0.14,0.96,0.44]),[0.18,0.05,0.55]);
+  mesh.cyl(xf,rC*0.28,rC*0.20,H-0.05,H+0.02,rC*0.18,rC*0.18,8,tint([0.14,0.44,0.96]),[0.18,0.05,0.55]);
+  return;
+ }
+ if(cls==='led_ws2812'){
+  const H=Math.max(0.85,ht), rC=Math.min(bw,bh)*0.37;
+  mesh.xyPrism(xf,chamferRect2D(-bw*0.485,-bh*0.485,bw*0.485,bh*0.485,Math.min(bw,bh)*0.15,'pin1'),0.04,H-0.12,C_IVR,M_PLASTIC);
+  mesh.hollowRingZ(xf,ringPoly2D(0,0,rC*1.12,12),ringPoly2D(0,0,rC*0.88,12),H-0.14,H,C_IVR,M_PLASTIC);
+  mesh.cyl(xf,0,0,H-0.18,H-0.06,rC*0.88,rC*0.88,14,C_IC,M_IC);
+  mesh.prism(xf,-rC*0.44,-rC*0.32,-rC*0.04,rC*0.32,H-0.06,H+0.015,C_GOLD,M_GOLD);
+  mesh.cyl(xf,rC*0.28,rC*0.24,H-0.06,H+0.02,rC*0.15,rC*0.15,8,tint([0.92,0.12,0.12]),[0.18,0.05,0.65]);
+  mesh.cyl(xf,rC*0.28,0,H-0.06,H+0.02,rC*0.15,rC*0.15,8,tint([0.14,0.96,0.44]),[0.18,0.05,0.65]);
+  mesh.cyl(xf,rC*0.28,-rC*0.24,H-0.06,H+0.02,rC*0.15,rC*0.15,8,tint([0.14,0.44,0.96]),[0.18,0.05,0.65]);
+  return;
+ }
+ if(cls==='led_side'){
+  const H=Math.max(0.55,ht), isG=/G/i.test(p.package?.parameters?.color||'')||/_G6/i.test(p.mpn||'');
+  const lc=isG?tint([0.14,0.96,0.44]):tint([0.92,0.12,0.12]);
+  mesh.prism(xf,-bw*0.46,-bh*0.12,bw*0.46,bh*0.46,0.04,H,C_IVR,M_CER);
+  mesh.prism(xf,-bw*0.30,-bh*0.48,bw*0.30,-bh*0.10,0.08,H*0.90,lc,[0.18,0.05,0.55]);
+  mesh.prism(xf,-bw*0.495,-bh*0.42,-bw*0.36,bh*0.42,0,0.22,C_TIN,M_TIN);
+  mesh.prism(xf,bw*0.36,-bh*0.42,bw*0.495,bh*0.42,0,0.22,C_TIN,M_TIN);
+  return;
+ }
+ if(cls==='led_tht'){
+  const H=Math.max(4.8,ht), colP=p.package?.parameters?.color||'';
+  const isG=/G/i.test(colP)||/GD/i.test(p.mpn||''), isB=/B/i.test(colP)||/QBC/i.test(p.mpn||'');
+  const lc=isG?tint([0.14,0.96,0.44]):(isB?tint([0.14,0.44,0.96]):tint([0.92,0.12,0.12]));
+  const zl=Math.min(1.4,H*0.22), rF=Math.min(bw,bh)*0.47, rB=rF*0.84;
+  mesh.xyPrism(xf,dShape2D(0,0,rF,'-u',0.84,14),zl,zl+0.85,lc,[0.16,0.05,0.45]);
+  mesh.domedCyl(xf,0,0,zl+0.85,H,rB,rB*0.92,16,lc,[0.16,0.05,0.55]);
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.26);mesh.cyl(xfp,u,0,0,zl+0.1,0.24,0.24,8,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='seven_seg_led'){
+  const H=Math.max(7.0,ht), cR=tint([0.92,0.12,0.12]), mE=[0.18,0.05,0.65];
+  mesh.prism(xf,-bw*0.49,-bh*0.49,bw*0.49,bh*0.49,0.40,H-0.38,C_IVR,M_PLASTIC);
+  mesh.prism(xf,-bw*0.48,-bh*0.48,bw*0.48,bh*0.48,H-0.38,H-0.08,C_BLK,M_PLASTIC);
+  for(const cu of (bw>18?[-bw*0.24,bw*0.24]:[0])){
+   for(const [u0,v0,u1,v1] of [[cu-2.5,5.1,cu+2.5,6.1],[cu-2.5,-0.5,cu+2.5,0.5],[cu-2.5,-6.1,cu+2.5,-5.1],[cu-3.3,0.6,cu-2.3,5.0],[cu+2.3,0.6,cu+3.3,5.0],[cu-3.3,-5.0,cu-2.3,-0.6],[cu+2.3,-5.0,cu+3.3,-0.6]]){
+    mesh.prism(xf,u0,v0,u1,v1,H-0.08,H,cR,mE);
+   }
+   mesh.cyl(xf,cu+4.2,-5.6,H-0.08,H,0.56,0.56,10,cR,mE);
+  }
+  return;
+ }
+ if(cls==='oled_module'){
+  const H=Math.max(3.6,ht), zp=1.45;
+  mesh.prism(xf,-bw*0.49,-bh*0.49,bw*0.49,bh*0.49,0.40,zp,C_BLU,M_SUB);
+  for(const sx of [-1,1])for(const sy of [-1,1])mesh.cyl(xf,sx*bw*0.42,sy*bh*0.42,zp-0.02,zp+0.04,1.15,1.15,10,C_GOLD,M_GOLD);
+  mesh.prism(xf,-bw*0.46,-bh*0.38,bw*0.46,bh*0.28,zp,H-0.28,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.43,-bh*0.33,bw*0.43,bh*0.24,H-0.28,H,tint([0.03,0.04,0.06]),M_GLASS);
+  mesh.prism(xf,-bw*0.34,bh*0.06,bw*0.34,bh*0.14,H-0.02,H+0.02,tint([0.14,0.64,0.98]),[0.14,0.05,0.65]);
+  mesh.prism(xf,-bw*0.22,-bh*0.47,bw*0.22,-bh*0.36,zp,H-0.45,C_TANT,M_PLASTIC);
+  return;
+ }
+ if(cls==='ir_receiver'){
+  const H=Math.max(6.5,ht), zl=Math.min(1.4,H*0.20), cz=zl+(H-zl)*0.50, rD=Math.min(bw*0.34,(H-zl)*0.38);
+  mesh.prism(xf,-bw*0.45,-bh*0.20,bw*0.45,bh*0.44,zl,H-0.28,C_OPT,M_GLASS);
+  mesh.hcyl(xf,'v',-bh*0.38,-bh*0.18,0,cz,rD,12,C_OPT,M_GLASS);
+  mesh.hcyl(xf,'v',-bh*0.48,-bh*0.36,0,cz,rD*0.72,12,C_OPT,M_GLASS);
+  mesh.prism(xf,-bw*0.48,-bh*0.26,bw*0.48,bh*0.46,H-0.28,H,C_STEEL,M_STEEL);
+  for(const pin of pins){const u=clampU(mm(pin.raw[0]),0.30);mesh.cyl(xfp,u,0,0,zl+0.1,0.26,0.26,8,C_TIN,M_TIN)}
+  return;
+ }
+ if(cls==='buzzer'){
+  const H=Math.max(2.2,ht), r=Math.min(bw,bh)*0.485, rH=r*0.26;
+  mesh.cyl(xf,0,0,0.06,H-0.35,r,r,20,C_BLK,M_PLASTIC);
+  mesh.hollowRingZ(xf,ringPoly2D(0,0,r*0.96,16),ringPoly2D(0,0,rH,16),H-0.35,H,C_IC,M_IC);
+  mesh.cyl(xf,0,0,H-0.38,H-0.22,rH*0.94,rH*0.94,10,C_BRASS,M_BRASS);
+  mesh.prism(xf,-r*0.72,-0.16,-r*0.40,0.16,H-0.03,H+0.02,C_IVR,M_PLASTIC);
+  mesh.prism(xf,-r*0.56-0.16,-r*0.16,-r*0.56+0.16,r*0.16,H-0.03,H+0.02,C_IVR,M_PLASTIC);
+  return;
+ }
+ if(cls==='speaker_smd'){
+  const H=Math.max(2.6,ht);
+  mesh.bevelBody(xf,bw*0.98,bh*0.98,0.06,H-0.26,C_BLK,M_PLASTIC,0.22,0.18);
+  mesh.prism(xf,-bw*0.44,-bh*0.42,bw*0.44,bh*0.42,H-0.26,H-0.04,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.36,-bh*0.32,bw*0.36,bh*0.32,H-0.06,H,C_IC,M_IC);
+  for(let k=0;k<5;k++){const ku=-bw*0.28+k*(bw*0.56/4);mesh.prism(xf,ku-0.22,-bh*0.30,ku+0.22,bh*0.30,H-0.03,H+0.02,C_STEEL,M_STEEL)}
+  return;
+ }
+ if(cls==='relay'){
+  const H=Math.max(10.0,ht), isB=/SRD/i.test(p.mpn||'');
+  mesh.bevelBody(xf,bw*0.97,bh*0.97,0.25,H,isB?C_BLU:C_BLK,M_PLASTIC,0.28,0.24);
+  mesh.prism(xf,-bw*0.34,-bh*0.26,bw*0.34,-bh*0.14,H-0.02,H+0.02,C_IVR,M_PLASTIC);
+  return;
+ }
+ if(cls==='ssr_reed_relay'){
+  const H=Math.max(2.0,ht), isR=/REED/i.test(p.package?.kind||'')||bw>14;
+  if(isR){mesh.bevelBody(xf,bw*0.98,bh*0.92,0.40,H,C_BLK,M_PLASTIC,0.24,0.20)}
+  else{
+   const cw=bw*0.68, ch=bh*0.90;
+   mesh.bevelBody(xf,cw,ch,0.12,H,C_IVR,M_PLASTIC,0.16,0.16);
+   for(const pin of pins){const u=mm(pin.raw[0]),v=mm(pin.raw[1]);mesh.gullLead(xfp,Math.sign(u)*cw*0.48,v,H*0.48,u,v,0.44,C_TIN,M_TIN)}
+  }
+  return;
+ }
+ if(cls==='batt_18650'){
+  const H=Math.max(16.0,ht), w=1.8;
+  mesh.prism(xf,-bw*0.49,-bh*0.49,bw*0.49,bh*0.49,0.12,w+0.12,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.49,-bh*0.49,bw*0.49,-bh*0.49+w,w,H*0.68,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.49,bh*0.49-w,bw*0.49,bh*0.49,w,H*0.68,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.49,-bh*0.49,-bw*0.49+w*1.4,bh*0.49,w,H,C_BLK,M_PLASTIC);
+  mesh.prism(xf,bw*0.49-w*1.4,-bh*0.49,bw*0.49,bh*0.49,w,H,C_BLK,M_PLASTIC);
+  mesh.prism(xf,-bw*0.46,-bh*0.24,-bw*0.42,bh*0.24,w+2.0,H*0.80,C_STEEL,M_STEEL);
+  mesh.hcyl(xf,'u',bw*0.36,bw*0.45,0,H*0.54,Math.min(bh*0.28,4.5),12,C_TIN,M_TIN);
+  return;
+ }
+ if(cls==='ceramic_ant'){
+  const H=Math.max(0.90,ht);
+  mesh.bevelBody(xf,bw*0.84,bh*0.92,0.05,H,C_IVR,M_CER,0.08,0.06);
+  mesh.prism(xf,-bw*0.34,-bh*0.18,bw*0.34,bh*0.18,H-0.03,H+0.02,C_GOLD,M_GOLD);
+  mesh.prism(xf,-bw*0.495,-bh*0.47,-bw*0.39,bh*0.47,0,H+0.02,C_TIN,M_TIN);
+  mesh.prism(xf,bw*0.39,-bh*0.47,bw*0.495,bh*0.47,0,H+0.02,C_TIN,M_TIN);
+  return;
+ }
+ if(cls==='gnss_patch_ant'){
+  const H=Math.max(3.6,ht);
+  mesh.prism(xf,-bw*0.495,-bh*0.495,bw*0.495,bh*0.495,0.04,0.35,C_STEEL,M_STEEL);
+  mesh.xyPrism(xf,chamferRect2D(-bw*0.485,-bh*0.485,bw*0.485,bh*0.485,Math.min(bw,bh)*0.12,'diag'),0.35,H-0.14,C_IVR,M_CER);
+  mesh.xyPrism(xf,chamferRect2D(-bw*0.40,-bh*0.40,bw*0.40,bh*0.40,Math.min(bw,bh)*0.11,'diag'),H-0.14,H,C_TIN,M_STEEL);
+  mesh.cyl(xf,0,bh*0.14,H-0.05,H+0.02,1.15,1.15,12,C_GOLD,M_GOLD);
+  return;
+ }
+ if(cls==='smt_standoff'){
+  const H=Math.max(3.5,ht), r=Math.min(bw,bh)*0.47, rI=r*0.46;
+  mesh.cyl(xf,0,0,0.02,0.65,r,r,16,C_TIN,M_TIN);
+  mesh.hollowRingZ(xf,ringPoly2D(0,0,r*0.86,6),ringPoly2D(0,0,rI,6),0.65,H,C_STEEL,M_STEEL);
+  mesh.cyl(xf,0,0,0.65,H*0.40,rI*0.92,rI*0.92,10,C_BLK,M_PLASTIC);
+  return;
+ }
+ if(cls==='shield_clip'){
+  const H=Math.max(1.4,ht);
+  mesh.prism(xf,-bw*0.48,-bh*0.46,bw*0.48,bh*0.46,0.02,0.28,C_TIN,M_TIN);
+  mesh.prism(xf,-bw*0.40,-bh*0.46,bw*0.40,-bh*0.16,0.28,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.40,bh*0.16,bw*0.40,bh*0.46,0.28,H,C_STEEL,M_STEEL);
+  mesh.prism(xf,-bw*0.24,-bh*0.16,bw*0.24,-bh*0.04,H*0.45,H*0.88,C_TIN,M_TIN);
+  mesh.prism(xf,-bw*0.24,bh*0.04,bw*0.24,bh*0.16,H*0.45,H*0.88,C_TIN,M_TIN);
+  return;
+ }
+ if(cls==='test_point_loop'){
+  const H=Math.max(4.0,ht), c=(p.package?.parameters?.color||'red').toLowerCase();
+  const bc=c==='black'?C_BLK:(c==='white'?C_IVR:(c==='yellow'?C_YEL:C_RED));
+  const zb=H*0.36;
+  mesh.cyl(xf,0,0,0.12,zb,Math.min(bw,bh)*0.44,Math.min(bw,bh)*0.44,14,bc,M_PLASTIC);
+  mesh.cyl(xf,-bw*0.26,0,zb,H-0.55,0.28,0.28,8,C_TIN,M_TIN);
+  mesh.cyl(xf,bw*0.26,0,zb,H-0.55,0.28,0.28,8,C_TIN,M_TIN);
+  mesh.hcyl(xf,'u',-bw*0.32,bw*0.32,0,H-0.30,0.28,8,C_TIN,M_TIN);
   return;
  }
 

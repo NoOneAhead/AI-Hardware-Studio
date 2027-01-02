@@ -34,8 +34,9 @@ flowchart LR
 ```
 
 - **GitHub Pages Public Edition (`https://nooneahead.github.io/AI-Hardware-Studio/`)**:
-  - Works immediately in any browser with **zero installation** (quick guest enter or local browser account).
-  - Preloaded with both verified dual-benchmark deliverables (**STM32G431 4L Industrial** & **Raspberry Pi 5 8L SBC**): interactive WebGL PBR 3D enclosures (XYZ clipping, explode, 3-process switching), 2D ISO engineering drawings, searchable LCSC BOMs, L4/DFM/DFA/QEMU verification telemetry, and C/DTS/Zephyr contracts.
+  - Works immediately in any browser with **zero installation** (create a local account or sign in to enter the workbench).
+  - Preloaded with both verified dual-benchmark deliverables (**STM32G431 4L Industrial** & **Raspberry Pi 5 8L SBC**): refined 579/404-solid PCB + interactive WebGL PBR 3D enclosures (with full stainless screws, brass inserts, PEM standoffs, thermal pads, rubber feet, XYZ clipping, layered explode, 3-process switching), 2D ISO engineering drawings, searchable electronic & mechanical hardware BOMs, L4/DFM/DFA/QEMU verification telemetry, and C/DTS/Zephyr contracts.
+  - Includes the built-in **1,024 Certified Commercial Components & 131 Autonomous 3D Model Library** (`683` unique packages, `17,237` OpenCASCADE watertight solids, zero third-party static meshes) with interactive 3D showcase and instant catalog search.
   - Supports **real browser-direct OpenRouter OAuth PKCE (`S256`) one-click login**, BYOK API keys (stored locally in your browser only), and local Ollama for live AI Orchestrator analysis.
 - **Full-Stack Compute Mode (Local or Self-Hosted Server)**:
   - Runs the included FastAPI backend (`backend/`) with PBKDF2-SHA256 auth, Fernet-encrypted API keys, isolated per-project sandboxes, and real subprocess execution of `AI-EDA`, `AI-MCAD`, `AI-FW`, plus optional read-only `OpenHardwareAtlas` when present on host.

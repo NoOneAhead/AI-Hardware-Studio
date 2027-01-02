@@ -42,11 +42,11 @@ BENCHMARK_TEMPLATES: list[dict[str, Any]] = [
         "short_name": "Raspberry Pi 5 8L SBC",
         "badge": "8-Layer HDI · Flagship",
         "board_type": "linux_sbc",
-        "summary": "77 器件 8 层高速主板、16/16 差分对、261 体 STEP、MacBook 级 3+2 侧铣 CNC 铝铠甲、ARM64 交叉编译与零警告 Linux DTB。",
+        "summary": "77 器件 8 层高速主板、16/16 差分对、579 体精修 STEP、MacBook 级 3+2 侧铣 CNC 铝铠甲、ARM64 交叉编译与零警告 Linux DTB。",
         "eda_build_dir": "raspberry-pi-5-8L",
         "mcad_build_dir": "raspberry-pi-5-8L",
         "fw_build_dir": "raspberry-pi-5-8L",
-        "highlights": ["16/16 差分对全通", "261 体 STEP 0 干涉", "ARM64 6.4 KB + 0 警 DTB", "3-Way SHA256 Locked"],
+        "highlights": ["16/16 差分对全通", "579 体精修 STEP 0 干涉", "ARM64 6.4 KB + 0 警 DTB", "3-Way SHA256 Locked"],
     },
     {
         "id": "eda-controller-swd",

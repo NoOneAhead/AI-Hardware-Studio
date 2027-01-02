@@ -3,6 +3,7 @@ import {
   Cpu,
   FolderKanban,
   KeyRound,
+  Layers,
   LogOut,
   Moon,
   Plus,
@@ -15,7 +16,7 @@ import { useTheme } from '../contexts/ThemeContext'
 import type { ProjectRecord } from '../lib/types'
 import { Logo } from './Logo'
 
-export type NavTab = 'studio' | 'projects' | 'providers' | 'toolchains' | 'analytics'
+export type NavTab = 'studio' | 'library' | 'projects' | 'providers' | 'toolchains' | 'analytics'
 
 interface Props {
   activeTab: NavTab
@@ -50,6 +51,7 @@ export function Sidebar({
 
   const navItems: { id: NavTab; label: string; icon: typeof Cpu; badge?: string }[] = [
     { id: 'studio', label: '硬件工作台', icon: Sparkles },
+    { id: 'library', label: '元器件 3D 库', icon: Layers, badge: '1024' },
     { id: 'projects', label: '项目总览', icon: FolderKanban, badge: String(projects.length) },
     {
       id: 'providers',

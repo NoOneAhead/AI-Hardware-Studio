@@ -1939,7 +1939,7 @@
 <line class="border" x1="204.04" y1="214.54" x2="204.04" y2="236.54"/>
 <text class="tbhdr" x="131.44" y="211.04">AI-MCAD | RASPBERRY-PI-5-8L ENCLOSURE</text>
 <text class="tbval" x="131.44" y="219.04">PROCESS: cnc_3axis | TOL +/-0.05 mm</text>
-<text class="tbval" x="207.04" y="219.04">UNITS: mm | DATE: 2026-12-27</text>
+<text class="tbval" x="207.04" y="219.04">UNITS: mm | DATE: 2027-01-02</text>
 <text class="tbkey" x="131.44" y="223.54">SIZE: 89.30 x 61.15 x 31.40 mm</text>
 <text class="tbkey" x="207.04" y="223.54">FINISH: Ra 1.6 um</text>
 <text class="tbval" x="131.44" y="230.04">DESIGN SHA256: 4d54f5af25987db6</text>
